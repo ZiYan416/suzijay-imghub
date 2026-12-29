@@ -15,6 +15,8 @@ npm --prefix frontend ci
 
 需要测试登录时，在未纳入版本控制的根目录 `.dev.vars` 中分别设置 `AUTH_CODE`、`BASIC_USER` 和 `BASIC_PASS`。认证码用于上传工作台，另两个值用于管理员登录。请使用本地专用值。未设置认证时上游允许匿名访问，切勿将这种环境暴露到公网。
 
+`/login` 默认选择「上传」，`/adminLogin` 默认选择「管理」。切换登录方式时地址不变，已填凭据会清空。访问受保护的管理页面后，完成管理登录会返回原页面及对应设置项。
+
 在上传设置中选本地 R2 测试文件，上传后打开素材库确认文件可见。退出会清除上传与管理两类会话。本地数据保存在 `data/`。
 
 ## 构建与验证
@@ -39,4 +41,5 @@ npm run build:ui
 
 - 后端来自 [CloudFlare-ImgBed v2.8.3](https://github.com/MarSeventh/CloudFlare-ImgBed/tree/db23f0536608c3a071867fb5d4754d9a51856ba8)，保留根目录的 MIT 许可。
 - 前端基于 [Sanyue-ImgHub v2.8.3](https://github.com/MarSeventh/Sanyue-ImgHub/tree/096d3b20850abf1b35afd7a66b4b296de05f92e2)，保留 `frontend/LICENSE`。升级时先在隔离分支比对同版本前后端源码，再构建和验证。
-- `frontend/public/lunar/` 中的标记和月面图复用 Lunar 的 Moonprint 设计。月面图来自 `light-limb.webp`，原始数据署名为 NASA SVS, Ernie Wright, LRO LROC and LOLA. SLDEM2015, LOLA and SELENE TC (Barker et al., 2016).
+- `frontend/public/lunar/` 中的标记和月面图复用 Lunar 的 Moonprint 设计。月面日出来自 `proof-24.webp`，原始数据署名为 NASA SVS, Ernie Wright, LRO LROC and LOLA. SLDEM2015, LOLA and SELENE TC (Barker et al., 2016).
+- 登录页的 Instrument Serif 正体和斜体均随项目本地提供，许可见 `frontend/public/lunar/OFL.txt`。

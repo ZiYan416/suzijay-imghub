@@ -1,10 +1,11 @@
 <template>
     <BaseLogin
-        :title="$t('studio.signIn')"
+        :title="$t(isAdmin ? 'studio.administrator' : 'studio.signIn')"
         :fields="loginFields"
         :submit-text="$t('login.submit')"
-        :is-admin="false"
+        :is-admin="isAdmin"
         :loading="isLoading"
+        @switch-mode="switchMode"
         @submit="handleLogin"
     />
 </template>
@@ -18,50 +19,72 @@ export default {
     data() {
         return {
             isLoading: false,
-            loginFields: []
+            isAdmin: this.$route.name === 'adminLogin'
         }
     },
     components: {
         BaseLogin
     },
-    created() {
-        this.updateLoginFields();
-    },
     watch: {
-        '$i18n.locale'() {
-            this.updateLoginFields();
+        '$route.name'(name) {
+            this.isAdmin = name === 'adminLogin';
+        }
+    },
+    computed: {
+        loginFields() {
+            const password = {
+                key: 'password',
+                label: this.$t(this.isAdmin ? 'login.password' : 'studio.access'),
+                placeholder: this.$t(this.isAdmin ? 'login.adminPasswordPlaceholder' : 'login.passwordPlaceholder'),
+                type: 'password',
+                autocomplete: this.isAdmin ? 'section-admin current-password' : 'section-upload current-password',
+                showPassword: true,
+                icon: 'Lock'
+            };
+            if (!this.isAdmin) return [password];
+            return [
+                {
+                    key: 'username',
+                    label: this.$t('login.username'),
+                    placeholder: this.$t('login.usernamePlaceholder'),
+                    type: 'text',
+                    autocomplete: 'section-admin username',
+                    icon: 'User'
+                },
+                password
+            ];
         }
     },
     methods: {
-        updateLoginFields() {
-            this.loginFields = [
-                {
-                    key: 'password',
-                    label: this.$t('studio.access'),
-                    placeholder: this.$t('login.passwordPlaceholder'),
-                    type: 'password',
-                    showPassword: true,
-                    icon: 'Lock'
-                }
-            ];
+        switchMode(isAdmin) {
+            if (!this.isLoading) this.isAdmin = isAdmin;
         },
-        async handleLogin(formData) {
-            const { password } = formData;
-            
+        async handleLogin({ username, password }) {
+            if (this.isLoading) return;
+            const { isAdmin } = this;
             this.isLoading = true;
-            
             try {
-                const response = await axios.post('/api/auth/login', { authCode: password });
-                if (response.data !== 'Login success' || requestErrorCode(response)) {
+                const response = isAdmin
+                    ? await axios.post('/api/auth/adminLogin', { username, password })
+                    : await axios.post('/api/auth/login', { authCode: password });
+                const accepted = isAdmin ? response.data?.success === true : response.data === 'Login success';
+                if (!accepted || requestErrorCode(response)) {
                     this.$message.error(requestErrorMessage({ response }, this.$t('request.INVALID_RESPONSE')));
                     return;
                 }
-                this.$store.commit('setUserLoggedIn', true);
-                await this.$router.replace('/');
+                this.$store.commit(isAdmin ? 'setAdminLoggedIn' : 'setUserLoggedIn', true);
+                if (!isAdmin) {
+                    await this.$router.replace('/');
+                    return;
+                }
+                const target = this.$route.redirectedFrom;
+                const returnTo = ['dashboard', 'systemConfig', 'customerConfig'].includes(target?.name)
+                    ? target.fullPath : '/dashboard';
+                await this.$router.replace(returnTo);
             } catch (error) {
                 const invalidCredentials = error.response && requestErrorCode(error.response) === 'AUTH_FAILED';
                 this.$message.error(invalidCredentials
-                    ? this.$t('login.failed')
+                    ? this.$t(isAdmin ? 'login.adminFailed' : 'login.failed')
                     : requestErrorMessage(error, this.$t('login.serverError')));
             } finally {
                 this.isLoading = false;
@@ -70,6 +93,3 @@ export default {
     }
 }
 </script>
-
-<style scoped>
-</style>

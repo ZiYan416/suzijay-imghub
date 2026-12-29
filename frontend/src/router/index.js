@@ -85,7 +85,7 @@ const routes = [
   {
     path: '/adminLogin',
     name: 'adminLogin',
-    component: () => import('../views/AdminLogin.vue'),
+    component: () => import('../views/Login.vue')
   },
   {
     path: '/blockimg',

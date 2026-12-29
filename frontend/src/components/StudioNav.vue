@@ -1,10 +1,10 @@
 <template>
     <header class="studio-nav" :class="{ 'guest-nav': guest }" @keydown.esc="closeMenu">
         <div class="studio-inner">
-            <router-link class="wordmark" to="/" @click="mobileOpen = false">
+            <router-link class="wordmark" to="/" :aria-label="guest ? userConfig?.siteTitle || 'SuziJay ImgHub' : undefined" @click="mobileOpen = false">
                 <img v-if="userConfig?.logoUrl" alt="" :src="userConfig.logoUrl" />
                 <img v-else class="studio-mark" src="/lunar/suzi-jay.svg" alt="" />
-                <span>{{ userConfig?.siteTitle || 'SuziJay ImgHub' }}</span>
+                <span v-if="!guest">{{ userConfig?.siteTitle || 'SuziJay ImgHub' }}</span>
             </router-link>
             <nav v-if="!guest" id="studio-links" :class="{ expanded: mobileOpen }" :aria-label="$t('studio.nav')">
                 <router-link v-for="item in links" :key="item.key" :to="item.to"
@@ -120,6 +120,15 @@ async function accountAction(command) {
     box-sizing: border-box;
     text-align: left;
 }
+.guest-nav {
+    --sj-surface: transparent;
+    --sj-text: var(--ivory);
+    --sj-line: transparent;
+    --sj-inset: rgb(255 248 236 / 10%);
+}
+.guest-nav .studio-mark { filter: brightness(0) invert(1); }
+.guest-nav .studio-actions { gap: 10px; }
+.guest-nav .locale { font-size: 13px; font-weight: 500; }
 .studio-inner {
     max-width: 1320px;
     width: 92%;
