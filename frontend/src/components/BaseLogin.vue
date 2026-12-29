@@ -6,7 +6,7 @@
         <StudioNav guest />
         <main class="access-panel">
             <h1 v-if="siteTitle && siteTitle !== 'SuziJay ImgHub'" class="custom-title">{{ siteTitle }}</h1>
-            <h1 v-else>SuziJay <em>ImgHub</em></h1>
+            <h1 v-else>SuziJay <span>ImgHub</span></h1>
             <form class="login-form" :aria-label="title" @submit.prevent="handleSubmit">
                 <div class="modes" role="group" :aria-label="$t('studio.loginMode')" :class="{ admin: isAdmin }">
                     <button type="button" :aria-pressed="!isAdmin" :disabled="loading" @click="$emit('switch-mode', false)">
@@ -76,15 +76,15 @@ export default {
 
 <style scoped>
 @font-face {
-    font-family: "Instrument Serif";
-    src: url("../assets/fonts/InstrumentSerif-Regular.woff2") format("woff2");
+    font-family: "LXGW WenKai";
+    src: url("../assets/fonts/LXGWWenKai-Login.woff2") format("woff2");
     font-display: swap;
 }
-@font-face {
-    font-family: "Instrument Serif";
-    src: url("../assets/fonts/InstrumentSerif-Italic.woff2") format("woff2");
-    font-style: italic;
-    font-display: swap;
+.login-page,
+.login-page :deep(button),
+.login-page :deep(input),
+:global(body:has(.login-page) :is(.el-dropdown-menu__item, .el-message__content)) {
+    font-family: "LXGW WenKai", "Kaiti SC", KaiTi, var(--sj-serif);
 }
 .login-page {
     --sky: #050403;
@@ -144,14 +144,15 @@ html.dark .horizon { opacity: .76; }
     text-align: left;
 }
 h1 {
-    margin: 52px 0 0;
-    font: 400 min(8.3vw, 144px)/1.05 "Instrument Serif", var(--sj-serif);
-    letter-spacing: -.035em;
+    margin: 62px 0 0;
+    font-size: min(6vw, 108px);
+    font-weight: 400;
+    line-height: 1.18;
+    letter-spacing: -.028em;
     text-wrap: balance;
 }
-h1 em { color: var(--champagne); }
+h1 span { color: var(--champagne); }
 .custom-title {
-    font-size: min(6vw, 110px);
     overflow-wrap: anywhere;
 }
 .login-form {
@@ -198,7 +199,7 @@ h1 em { color: var(--champagne); }
     gap: 20px;
     animation: arrive .23s ease-out;
 }
-.input-container label { display: block; margin-bottom: 10px; font-size: 14px; line-height: 1.4; }
+.input-container label { display: block; margin-bottom: 10px; font-size: 15px; line-height: 1.4; }
 .input-container :deep(.el-input) {
     --el-input-text-color: var(--ivory);
     --el-input-placeholder-color: #b7afa2;
@@ -243,7 +244,7 @@ h1 em { color: var(--champagne); }
         grid-template-columns: minmax(0, 1fr) clamp(252px, 38vw, 316px);
         gap: 5vw;
     }
-    h1 { font-size: 7.5vw; }
+    h1 { font-size: 5.35vw; margin-top: 52px; }
 }
 @media (max-width: 900px) and (orientation: portrait), (max-width: 559px) {
     .login-page { --sun-height: max(74%, min(81%, 566px)); }
@@ -258,8 +259,7 @@ h1 em { color: var(--champagne); }
         padding-top: clamp(12px, calc(var(--stable-height) * .26 - 154px), 118px);
         gap: clamp(18px, 4vh, 42px);
     }
-    h1 { margin: 0; text-align: center; font-size: min(16.4vw, 76px); }
-    .custom-title { font-size: min(11vw, 60px); }
+    h1 { margin: 0; text-align: center; font-size: min(11.4vw, 52px); }
     .credentials { margin-top: 22px; gap: 16px; }
     .input-container label { margin-bottom: 8px; }
     .login-form .submit { margin-top: 4px; }

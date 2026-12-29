@@ -42,4 +42,4 @@ npm run build:ui
 - 后端来自 [CloudFlare-ImgBed v2.8.3](https://github.com/MarSeventh/CloudFlare-ImgBed/tree/db23f0536608c3a071867fb5d4754d9a51856ba8)，保留根目录的 MIT 许可。
 - 前端基于 [Sanyue-ImgHub v2.8.3](https://github.com/MarSeventh/Sanyue-ImgHub/tree/096d3b20850abf1b35afd7a66b4b296de05f92e2)，保留 `frontend/LICENSE`。升级时先在隔离分支比对同版本前后端源码，再构建和验证。
 - `frontend/public/lunar/` 中的标记和月面图复用 Lunar 的 Moonprint 设计。月面日出来自 `proof-24.webp`，原始数据署名为 NASA SVS, Ernie Wright, LRO LROC and LOLA. SLDEM2015, LOLA and SELENE TC (Barker et al., 2016).
-- 登录页的 Instrument Serif 正体和斜体均随项目本地提供，许可见 `frontend/public/lunar/OFL.txt`。
+- 登录页使用本地[霞鹜文楷 Regular v1.530](https://github.com/lxgw/LxgwWenKai/releases/tag/v1.530)，许可见 `frontend/public/lunar/OFL.txt`。`frontend/src/assets/fonts/LXGWWenKai-Login.woff2` 为网页子集，包含基础拉丁字符、中英文标点及 `login`、`studio`、`language`、`request` 的中英文文案。新增登录文案时需检查缺字。
