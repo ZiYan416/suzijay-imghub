@@ -3,7 +3,7 @@
     <!-- 顶部导航栏 -->
     <header class="header" data-entry="down">
       <div class="header-left">
-        <a class="logo" href="https://github.com/MarSeventh/CloudFlare-ImgBed" target="_blank" rel="noopener">{{ siteName }}</a>
+        <a class="logo" href="https://github.com/ZiYan416/suzijay-imghub" target="_blank" rel="noopener">{{ siteName }}</a>
       </div>
       <div class="header-center">
         <div class="breadcrumb">

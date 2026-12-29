@@ -7,6 +7,7 @@ const path = require('path');
 
 module.exports = defineConfig({
   parallel: false,
+  productionSourceMap: false,
   chainWebpack: config => {
     // Keep each lazy route's styles in its own order. Share the JavaScript between routes.
     if (process.env.NODE_ENV === 'production') {

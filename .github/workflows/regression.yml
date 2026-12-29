@@ -15,6 +15,32 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  frontend:
+    name: Check UI tests and committed Pages assets
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm --prefix frontend ci
+      - run: npm run test:ui
+      - name: Rebuild the UI and compare it with frontend-dist
+        shell: bash
+        run: |
+          npm --prefix frontend run build -- --dest ../data/ci-ui
+          # gzip headers and compression levels may differ between platforms.
+          diff -qr -x '*.gz' -x '.sanyue-build.json' frontend-dist data/ci-ui
+          diff -u <(cd frontend-dist && find . -name '*.gz' | sort) <(cd data/ci-ui && find . -name '*.gz' | sort)
+          while IFS= read -r -d '' file; do
+            gzip -dc "$file" | cmp - "${file%.gz}"
+          done < <(find frontend-dist -name '*.gz' -print0)
+
   regression:
     name: Regression checks (Node 24)
     runs-on: ubuntu-latest
@@ -39,6 +65,9 @@ jobs:
       - name: Run regression tests
         run: npm test
 
+      - name: Check upstream review branch preparation offline
+        run: node --test test/maintenance/*.test.mjs
+
       - name: Test Registry package tooling
         run: npm run test:registry
 
@@ -54,6 +83,7 @@ jobs:
           npx --no-install wrangler pages functions build functions --outdir data/ci-pages-build
           # Hosted Pages still uses Wrangler 3, which cannot load SQL modules.
           test -z "$(find data/ci-pages-build -name '*.sql' -print -quit)"
+          node test/smoke/pages.mjs data/ci-pages-build/index.js
 
   registry-archive:
     name: Verify frontend npm archive (read-only)

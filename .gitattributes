@@ -1,2 +1,4 @@
 # Keep the bytes served by Pages identical to the precompressed files on Windows.
 frontend-dist/** -text
+# Keep Vue inputs stable between Windows builds and the Linux CI runner.
+frontend/** text=auto eol=lf
