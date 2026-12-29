@@ -30,16 +30,26 @@ jobs:
           cache-dependency-path: frontend/package-lock.json
       - run: npm --prefix frontend ci
       - run: npm run test:ui
-      - name: Rebuild the UI and compare it with frontend-dist
+      - name: Rebuild the UI
+        run: npm --prefix frontend run build -- --dest ../data/ci-ui
+      - name: Compare the build with frontend-dist
+        id: compare
         shell: bash
         run: |
-          npm --prefix frontend run build -- --dest ../data/ci-ui
           # gzip headers and compression levels may differ between platforms.
           diff -qr -x '*.gz' -x '.sanyue-build.json' frontend-dist data/ci-ui
           diff -u <(cd frontend-dist && find . -name '*.gz' | sort) <(cd data/ci-ui && find . -name '*.gz' | sort)
           while IFS= read -r -d '' file; do
             gzip -dc "$file" | cmp - "${file%.gz}"
           done < <(find frontend-dist -name '*.gz' -print0)
+      - name: Save the Linux build for comparison
+        if: failure() && steps.compare.outcome == 'failure'
+        uses: actions/upload-artifact@v7
+        with:
+          name: frontend-dist-${{ github.run_id }}-${{ github.run_attempt }}
+          path: data/ci-ui/
+          retention-days: 3
+          if-no-files-found: error
 
   regression:
     name: Regression checks (Node 24)
