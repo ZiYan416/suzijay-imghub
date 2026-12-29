@@ -1,3 +1,6 @@
+import { XMLParser } from 'fast-xml-parser';
+import { deleteFailed, storageFailure, takeExtraRequest } from './deletion.js';
+
 /**
  * WebDAV API helper
  *
@@ -43,7 +46,7 @@ export class WebDAVAPI {
         return headers;
     }
 
-    async ensureDirectory(path) {
+    async ensureDirectory(path, batch) {
         if (!this.createDirectory) return;
 
         const dirParts = getDirectoryParts(path);
@@ -52,16 +55,30 @@ export class WebDAVAPI {
         let currentPath = '';
         for (const part of dirParts) {
             currentPath = currentPath ? `${currentPath}/${part}` : part;
-            const response = await fetch(this.buildObjectUrl(currentPath), {
-                method: 'MKCOL',
-                headers: this.getRequestHeaders(),
-                redirect: 'manual',
-            });
-
-            // 405 commonly means the collection already exists. Some servers return 200/204.
-            if (![200, 201, 204, 405].includes(response.status)) {
-                throw new Error(`WebDAV MKCOL failed for ${currentPath}: ${response.status} ${response.statusText}`);
+            const url = this.buildObjectUrl(currentPath);
+            if (!batch) {
+                await this.makeDirectory(url);
+                continue;
             }
+            // 同一批并发移动的文件共享父目录创建请求。
+            const key = this.username + '\n' + url;
+            if (!batch.directories.has(key)) {
+                if (batch.budget.remaining <= 0) {
+                    throw Object.assign(new Error('WebDAV directory request limit reached'), { code: 'BATCH_LIMIT' });
+                }
+                batch.budget.remaining--;
+                batch.directories.set(key, this.makeDirectory(url));
+            }
+            await batch.directories.get(key);
+        }
+    }
+
+    async makeDirectory(url) {
+        const response = await davFetch(url, { method: 'MKCOL', headers: this.getRequestHeaders() });
+        await response.body?.cancel();
+        // 405 commonly means the collection already exists. Some servers return 200/204.
+        if (![200, 201, 204, 405].includes(response.status)) {
+            throw new Error(`WebDAV MKCOL failed: ${response.status} ${response.statusText}`);
         }
     }
 
@@ -69,11 +86,10 @@ export class WebDAVAPI {
         await this.ensureDirectory(path);
 
         const headers = this.getRequestHeaders(contentType ? { 'Content-Type': contentType } : {});
-        const response = await fetch(this.buildObjectUrl(path), {
+        const response = await davFetch(this.buildObjectUrl(path), {
             method: 'PUT',
             headers,
             body,
-            redirect: 'manual',
         });
 
         if (!isSuccessStatus(response.status)) {
@@ -85,10 +101,10 @@ export class WebDAVAPI {
     }
 
     async getFile(path, options = {}) {
-        const response = await fetch(this.buildObjectUrl(path), {
+        const response = await davFetch(this.buildObjectUrl(path), {
             method: options.method || 'GET',
             headers: this.getRequestHeaders(options.headers || {}),
-            redirect: 'manual',
+            signal: options.signal,
         });
 
         if (!isSuccessStatus(response.status) && response.status !== 304) {
@@ -99,43 +115,83 @@ export class WebDAVAPI {
         return response;
     }
 
-    async moveFile(oldPath, newPath, overwrite = true) {
-        await this.ensureDirectory(newPath);
+    async moveFile(oldPath, newPath, overwrite = true, batch) {
+        await this.ensureDirectory(newPath, batch);
 
-        const response = await fetch(this.buildObjectUrl(oldPath), {
+        const response = await davFetch(this.buildObjectUrl(oldPath), {
             method: 'MOVE',
             headers: this.getRequestHeaders({
                 Destination: this.buildObjectUrl(newPath),
                 Overwrite: overwrite ? 'T' : 'F',
             }),
-            redirect: 'manual',
         });
 
         if (!isSuccessStatus(response.status)) {
             const detail = await safeReadResponseText(response);
-            throw new Error(`WebDAV MOVE failed: ${response.status} ${response.statusText}${detail ? ` - ${detail}` : ''}`);
+            const error = new Error(`WebDAV MOVE failed: ${response.status} ${response.statusText}${detail ? ` - ${detail}` : ''}`);
+            error.status = response.status;
+            throw error;
         }
 
         return true;
     }
 
-    async deleteFile(path) {
-        const response = await fetch(this.buildObjectUrl(path), {
+    async deleteFile(path, options = {}) {
+        const url = this.buildObjectUrl(path);
+        const response = await davFetch(url, {
             method: 'DELETE',
             headers: this.getRequestHeaders(),
-            redirect: 'manual',
-        });
-
-        // DELETE is idempotent for app semantics; a missing remote object should not block DB cleanup.
-        if (response.status === 404) return true;
-
-        if (!isSuccessStatus(response.status)) {
-            const detail = await safeReadResponseText(response);
-            throw new Error(`WebDAV DELETE failed: ${response.status} ${response.statusText}${detail ? ` - ${detail}` : ''}`);
+        }, 0, options);
+        let status = response.status;
+        if (status === 207) {
+            // 单文件 DELETE 只接受对应资源的明确结果，不能把整个 Multi-Status 视作成功。
+            const entry = await readDavEntry(response, url);
+            status = davStatus(entry?.status);
+        } else {
+            await response.body?.cancel();
         }
 
-        return true;
+        if (options.failureCode) return false;
+        if (status === 204 || (status === 200 && !/text\/html/i.test(response.headers.get('Content-Type')))) return true;
+        if (status !== 404 && status !== 410) return deleteFailed(options, storageFailure(status));
+
+        // 代理、登录页和错误的挂载地址也可能返回 404。只查父目录本身，不枚举目录内容。
+        if (!takeExtraRequest(options)) return false;
+        const parent = new URL('.', url).href;
+        const check = await davFetch(parent, {
+            method: 'PROPFIND',
+            headers: this.getRequestHeaders({ Depth: '0', 'Content-Type': 'application/xml' }),
+            body: '<propfind xmlns="DAV:"><prop><resourcetype/></prop></propfind>',
+        }, 0, options);
+        if (options.failureCode) return false;
+        if (check.status !== 207) {
+            await check.body?.cancel();
+            return deleteFailed(options, storageFailure(check.status));
+        }
+        const entry = await readDavEntry(check, parent);
+        const props = [entry?.propstat].flat();
+        return props.some(item => davStatus(item?.status) === 200 && item.prop?.resourcetype?.collection != null)
+            || deleteFailed(options, 'STORAGE_UNCONFIRMED');
     }
+}
+
+function davStatus(value) {
+    return Number(/^HTTP\/\S+\s+(\d{3})\b/i.exec(value)?.[1] || 207);
+}
+
+async function readDavEntry(response, url) {
+    const xml = await response.text();
+    const parser = new XMLParser({ removeNSPrefix: true, processEntities: false, parseTagValue: false });
+    try {
+        const entry = parser.parse(xml, true).multistatus?.response;
+        if (typeof entry?.href !== 'string') return null;
+        const target = new URL(url);
+        const actual = new URL(entry.href, target);
+        if (actual.origin === target.origin && decodeURI(actual.pathname) === decodeURI(target.pathname)) return entry;
+    } catch {
+        // 无效的响应不能证明文件已删除。
+    }
+    return null;
 }
 
 export function normalizeBaseUrl(baseUrl) {
@@ -208,6 +264,74 @@ function normalizeHeaders(headers) {
     }
 
     return {};
+}
+
+/* ========== 重定向处理 ========== */
+
+// WebDAV 服务端返回 3xx 是常见行为，而非异常：反向代理的 http→https 跳转、
+// OpenList/AList 的 /dav 前缀与尾斜杠规范化、部分网盘驱动的预签名上传跳转。
+// 若按 2xx 严格判定，putFile 会在远端已写入成功后抛错，导致数据库与索引均未更新。
+const REDIRECT_STATUS = new Set([301, 302, 303, 307, 308]);
+const MAX_REDIRECTS = 5;
+const SENSITIVE_HEADERS = ['authorization', 'proxy-authorization', 'cookie'];
+
+/**
+ * 手动跟随 3xx：保留请求方法与请求体，跨主机时剥离认证信息。
+ *
+ * 不使用 fetch 的自动跟随，是为了在每一跳都重新校验目标主机，
+ * 避免被服务端重定向带到任意第三方地址并泄露 Basic 凭据。
+ */
+async function davFetch(url, init, depth = 0, deleteOptions) {
+    const response = await fetch(url, { ...init, redirect: 'manual' });
+
+    if (!REDIRECT_STATUS.has(response.status) || depth >= MAX_REDIRECTS) {
+        return response;
+    }
+
+    const location = response.headers.get('Location');
+    if (!location) return response;
+
+    let nextUrl;
+    try {
+        nextUrl = new URL(location, url);
+    } catch {
+        return response;
+    }
+
+    if (nextUrl.protocol !== 'http:' && nextUrl.protocol !== 'https:') {
+        return response;
+    }
+
+    // 删除和复核不能变成 GET 登录页，也不能换到其他主机后继续判断文件是否存在。
+    if (deleteOptions) {
+        const previous = new URL(url);
+        if (response.status === 303 || nextUrl.host !== previous.host
+            || (previous.protocol === 'https:' && nextUrl.protocol !== 'https:')
+            || !takeExtraRequest(deleteOptions)) return response;
+    }
+
+    const body = init.body;
+    // 请求体无法重放（ReadableStream）时放弃跟随，交由调用方处理原响应
+    if (body && typeof body.getReader === 'function') {
+        return response;
+    }
+
+    try { await response.body?.cancel(); } catch { /* 忽略释放失败 */ }
+
+    const method = String(init.method || 'GET').toUpperCase();
+    // 303 语义要求改为 GET；301/302/307/308 保留原方法，否则 PUT 会被降级成 GET
+    const nextMethod = response.status === 303 ? 'GET' : method;
+    const nextBody = nextMethod === method ? body : undefined;
+
+    const headers = new Headers(init.headers || {});
+    // 仅比较 host（含端口），使同主机的 http→https 跳转仍能保留认证
+    if (nextUrl.host !== new URL(url).host) {
+        for (const name of SENSITIVE_HEADERS) {
+            headers.delete(name);
+        }
+    }
+
+    return davFetch(nextUrl, { ...init, method: nextMethod, headers, body: nextBody }, depth + 1, deleteOptions);
 }
 
 function isSuccessStatus(status) {

@@ -4,6 +4,49 @@
  */
 import { dualAuthCheck } from '../utils/auth/dualAuth.js';
 
+const IS_NODE_RUNTIME = typeof process !== 'undefined' && Boolean(process.versions?.node);
+const HOP_BY_HOP_HEADERS = [
+    'connection',
+    'keep-alive',
+    'proxy-authenticate',
+    'proxy-authorization',
+    'te',
+    'trailer',
+    'transfer-encoding',
+    'upgrade'
+];
+
+/**
+ * Build response headers that are safe to send on a new proxy response.
+ * Node's fetch transparently decompresses upstream bodies while retaining
+ * Content-Encoding/Content-Length, so those headers must be removed there.
+ *
+ * @param {Headers} responseHeaders - headers returned by the upstream server
+ * @returns {Headers}
+ */
+function createProxyHeaders(responseHeaders) {
+    const headers = new Headers(responseHeaders);
+
+    for (const name of HOP_BY_HOP_HEADERS) {
+        headers.delete(name);
+    }
+
+    if (IS_NODE_RUNTIME) {
+        headers.delete('content-encoding');
+        headers.delete('content-length');
+    }
+
+    return headers;
+}
+
+function fetchTarget(url) {
+    const options = { redirect: 'manual' };
+    if (IS_NODE_RUNTIME) {
+        options.headers = { 'Accept-Encoding': 'identity' };
+    }
+    return fetch(url.toString(), options);
+}
+
 /**
  * Determine whether a hostname refers to a private, loopback, link-local,
  * cloud-metadata, or otherwise internal network address. Used to prevent
@@ -12,7 +55,7 @@ import { dualAuthCheck } from '../utils/auth/dualAuth.js';
  * @param {string} hostname - hostname or IP literal from a parsed URL
  * @returns {boolean}
  */
-function isPrivateHostname(hostname) {
+export function isPrivateHostname(hostname) {
     if (!hostname) return true;
     let h = hostname.toLowerCase();
     // Strip IPv6 brackets
@@ -44,16 +87,63 @@ function isPrivateHostname(hostname) {
 
     // IPv6 literal check (basic)
     if (h.includes(':')) {
+        // DNS results can use dotted, hexadecimal or expanded IPv6 notation.
+        try {
+            h = new URL(`http://[${h}]/`).hostname.slice(1, -1);
+        } catch {
+            return true;
+        }
         if (h === '::' || h === '::1') return true;
         if (h.startsWith('fe80:') || h.startsWith('fe80::')) return true;   // link-local
         if (h.startsWith('fc') || h.startsWith('fd')) return true;          // unique local fc00::/7
-        // IPv4-mapped IPv6 (::ffff:a.b.c.d)
-        const mapped = h.match(/^::ffff:(\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3})$/);
-        if (mapped) return isPrivateHostname(mapped[1]);
+        const mapped = h.match(/^::ffff:([0-9a-f]{1,4}):([0-9a-f]{1,4})$/);
+        if (mapped) {
+            const high = Number.parseInt(mapped[1], 16);
+            const low = Number.parseInt(mapped[2], 16);
+            const octets = [high >>> 8, high & 255, low >>> 8, low & 255];
+            return isPrivateHostname(octets.join('.'));
+        }
         return false;
     }
 
     return false;
+}
+
+/**
+ * Check whether a target hostname may be fetched. Its name must not be
+ * internal (isPrivateHostname), and where the runtime provides a resolver
+ * (env.DNS_LOOKUP, set by the Node.js/Docker server) every address it
+ * resolves to must not be internal either: a wildcard DNS name such as
+ * 192.168.0.1.nip.io passes the name check but reaches the LAN (#746).
+ * Cloudflare Pages/Workers have no resolver here; their fetch does not
+ * reach the deployment's private network.
+ *
+ * @param {string} hostname - hostname from a parsed URL
+ * @param {Function} [lookup] - async (hostname) => [{ address, family }] | string[]
+ * @returns {Promise<null|'internal'|'unresolved'>} null when allowed
+ */
+async function checkTarget(hostname, lookup) {
+    if (isPrivateHostname(hostname)) return 'internal';
+    if (typeof lookup !== 'function') return null;
+
+    let h = hostname.toLowerCase();
+    if (h.startsWith('[') && h.endsWith(']')) {
+        h = h.slice(1, -1);
+    }
+    // An IP literal was fully checked above; nothing to resolve.
+    if (/^\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3}$/.test(h) || h.includes(':')) return null;
+
+    let resolved;
+    try {
+        resolved = await lookup(h);
+    } catch (e) {
+        return 'unresolved';
+    }
+    const addresses = (Array.isArray(resolved) ? resolved : [resolved])
+        .map(entry => (typeof entry === 'string' ? entry : entry?.address));
+    if (addresses.length === 0) return 'unresolved';
+    if (addresses.some(address => !address || isPrivateHostname(address))) return 'internal';
+    return null;
 }
 
 export async function onRequest(context) {
@@ -110,9 +200,15 @@ export async function onRequest(context) {
         });
     }
 
-    // Block private / loopback / link-local / metadata targets.
-    if (isPrivateHostname(parsed.hostname)) {
-        return new Response(JSON.stringify({ error: 'Access to internal addresses is not allowed' }), {
+    // Block private / loopback / link-local / metadata targets, by name and,
+    // where a resolver is available, by the addresses the name resolves to.
+    const lookup = env?.DNS_LOOKUP;
+    const blocked = await checkTarget(parsed.hostname, lookup);
+    if (blocked) {
+        const error = blocked === 'unresolved'
+            ? 'Unable to resolve target host'
+            : 'Access to internal addresses is not allowed';
+        return new Response(JSON.stringify({ error }), {
             status: 400,
             headers: { 'Content-Type': 'application/json' }
         });
@@ -120,23 +216,25 @@ export async function onRequest(context) {
 
     // Follow redirects manually so a permitted host cannot redirect us onto
     // an internal address without re-validation.
-    let response = await fetch(parsed.toString(), { redirect: 'manual' });
+    let currentUrl = parsed;
+    let response = await fetchTarget(currentUrl);
     let hops = 0;
     while (response.status >= 300 && response.status < 400 && response.headers.get('location') && hops < 5) {
-        const next = new URL(response.headers.get('location'), parsed);
+        const next = new URL(response.headers.get('location'), currentUrl);
         if ((next.protocol !== 'http:' && next.protocol !== 'https:') ||
             next.username || next.password ||
-            isPrivateHostname(next.hostname)) {
+            await checkTarget(next.hostname, lookup)) {
             return new Response(JSON.stringify({ error: 'Redirect to disallowed target' }), {
                 status: 400,
                 headers: { 'Content-Type': 'application/json' }
             });
         }
-        response = await fetch(next.toString(), { redirect: 'manual' });
+        currentUrl = next;
+        response = await fetchTarget(currentUrl);
         hops++;
     }
 
-    const headers = new Headers(response.headers);
+    const headers = createProxyHeaders(response.headers);
     return new Response(response.body, {
         headers: headers,
         status: response.status

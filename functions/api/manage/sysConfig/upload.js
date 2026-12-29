@@ -1,5 +1,45 @@
+import { normalizeFileExpiryConfig, validateFileExpiryConfig } from '../../../utils/fileExpiryHelpers.js';
+import { normalizeUploadFormatConfig, validateUploadFormatConfig } from '../../../utils/uploadFormat.js';
 import { getDatabase } from '../../../utils/databaseAdapter.js';
 import { normalizeWebDAVHeaders } from '../../../utils/storage/webdavAPI.js';
+import { normalizeS3UserAgent } from '../../../utils/storage/s3Client.js';
+import { HuggingFaceAPI } from '../../../utils/storage/huggingfaceAPI.js';
+import { APIError, errorResponse } from '../../../utils/apiResponse.js';
+
+// 同名的 Bucket 和 Dataset 是两个独立资源，旧渠道默认使用 Dataset。
+export function sameHfResource(channel, target) {
+    return channel.repo === target.repo && (channel.storageType || 'dataset') === (target.storageType || 'dataset');
+}
+
+export function syncRepoVisibility(channels, target, isPrivate) {
+    for (const channel of channels) {
+        if (sameHfResource(channel, target)) channel.isPrivate = isPrivate;
+    }
+}
+
+async function saveHuggingFaceChannel(change, settings, oldSettings) {
+    const channels = settings.huggingface?.channels;
+    const channel = channels?.find(item => item.name === change.name);
+    const previous = oldSettings.huggingface.channels.find(item => item.name === change.name);
+    if (!channel || !sameHfResource(channel, change)) {
+        throw new APIError('HF_CHANGED', 'Refresh the channel settings.', 409);
+    }
+    const api = HuggingFaceAPI.fromChannel(channel);
+    if (typeof change.isPrivate === 'boolean') {
+        // 只有对已绑定仓库明确修改可见性时，才允许写入远端。
+        if (!previous || previous.repo !== channel.repo || previous.token !== channel.token) {
+            throw new APIError('HF_CHANGED', 'Refresh the channel settings.', 409);
+        }
+        await api.setVisibility(change.isPrivate);
+        syncRepoVisibility(channels, channel, change.isPrivate);
+    } else {
+        const info = await api.getRepoInfo();
+        if (info && !info.isPrivate && channel.isPrivate) {
+            throw new APIError('HF_PUBLIC', 'This Hugging Face repository is public.', 409);
+        }
+        if (info) syncRepoVisibility(channels, channel, info.isPrivate);
+    }
+}
 
 export async function onRequest(context) {
     // 上传设置相关，GET方法读取设置，POST方法保存设置
@@ -27,11 +67,55 @@ export async function onRequest(context) {
 
     // POST保存设置
     if (request.method === 'POST') {
-        const body = await request.json()
-        const settings = body
+        const { hfChange, ...settings } = await request.json()
+        const oldSettings = await getUploadConfig(db, env);
+        const fileExpiry = validateFileExpiryConfig(settings.fileExpiry ?? oldSettings.fileExpiry);
+        if (fileExpiry.error) {
+            return new Response(fileExpiry.error, { status: 400 });
+        }
+        settings.fileExpiry = { ...fileExpiry.config, fixed: false };
+        const fileFormat = validateUploadFormatConfig(settings.fileFormat ?? oldSettings.fileFormat);
+        if (fileFormat.error) {
+            return new Response(fileFormat.error, { status: 400 });
+        }
+        settings.fileFormat = fileFormat.config;
 
-        // 写入数据库
-        await db.put('manage@sysConfig@upload', JSON.stringify(settings))
+        try {
+            for (const channel of settings.s3?.channels || []) {
+                channel.userAgent = normalizeS3UserAgent(channel.userAgent);
+            }
+        } catch (error) {
+            return new Response(error.message, { status: 400 });
+        }
+
+        try {
+            const previous = new Map(oldSettings.huggingface.channels.map(channel => [channel.name, channel]));
+            for (const channel of settings.huggingface?.channels || []) {
+                const old = previous.get(channel.name);
+                const type = channel.storageType ?? 'dataset';
+                if (!['dataset', 'bucket'].includes(type) || (old && (old.storageType ?? 'dataset') !== type)) {
+                    throw new APIError('HF_CHANGED', 'The storage type cannot be changed.', 409);
+                }
+                if (!channel.token?.trim()) {
+                    throw new APIError('HF_ACCESS', 'A Hugging Face access token is required.');
+                }
+                if (type === 'bucket' && (!channel.accessKeyId?.trim() || !channel.secretAccessKey?.trim())) {
+                    throw new APIError('HF_BUCKET_KEYS', 'An access token and S3 credentials are required.');
+                }
+            }
+            if (hfChange) await saveHuggingFaceChannel(hfChange, settings, oldSettings);
+        } catch (error) {
+            return errorResponse(error);
+        }
+        try {
+            await db.put('manage@sysConfig@upload', JSON.stringify(settings));
+        } catch (error) {
+            // 远端已生效，不能把本地写入失败提示成修改仓库失败。
+            if (typeof hfChange?.isPrivate === 'boolean') {
+                return errorResponse(new APIError('HF_SYNC', 'Visibility changed on Hugging Face. Refresh the channel to sync it.', 409));
+            }
+            return errorResponse(error);
+        }
 
         return new Response(JSON.stringify(settings), {
             headers: {
@@ -148,6 +232,7 @@ export async function getUploadConfig(db, env) {
             endpoint: env.S3_ENDPOINT,
             pathStyle: env.S3_PATH_STYLE === 'true',
             cdnDomain: env.S3_CDN_DOMAIN || '',  // 可选的 CDN 域名
+            userAgent: env.S3_USER_AGENT || '',
             enabled: true,
             fixed: true,
         })
@@ -160,12 +245,14 @@ export async function getUploadConfig(db, env) {
                 s3Channels[0].enabled = s.enabled
                 s3Channels[0].quota = s.quota  // 保留容量限制配置
                 s3Channels[0].cdnDomain = s.cdnDomain  // 保留 CDN 域名配置
+                s3Channels[0].userAgent = s.userAgent ?? s3Channels[0].userAgent
             }
 
             continue
         }
         // id自增
         s.id = s3Channels.length + 1
+        s.userAgent = s.userAgent || ''
         s3Channels.push(s)
     }
 
@@ -322,6 +409,9 @@ export async function getUploadConfig(db, env) {
     settings.discord = discord
     settings.huggingface = huggingface
     settings.webdav = webdav
+
+    settings.fileExpiry = { ...normalizeFileExpiryConfig(settingsKV.fileExpiry), fixed: false };
+    settings.fileFormat = normalizeUploadFormatConfig(settingsKV.fileFormat);
 
     return settings;
 }
