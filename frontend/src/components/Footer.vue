@@ -12,7 +12,7 @@ export default {
     computed: {
         ...mapGetters(['userConfig']),
         footerLink() {
-            return this.userConfig?.footerLink || 'https://github.com/ZiYan416/CloudFlare-ImgBed'
+            return this.userConfig?.footerLink || 'https://github.com/ZiYan416/suzijay-imghub'
         },
         thisYear() {
             return new Date().getFullYear()

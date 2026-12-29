@@ -1,161 +1,35 @@
-# Contributing to CloudFlare ImgBed
+# 参与 SuziJay ImgHub 开发
 
-Thank you for contributing code, documentation, tests, ideas or reproducible bug reports. Please follow the project's [Code of Conduct](CODE_OF_CONDUCT.md) when participating.
+这里维护 [SuziJay ImgHub](README.md) 的前端、后端和部署产物。请遵循[行为准则](CODE_OF_CONDUCT.md)。提交前先查阅已有讨论和相关测试，遇到数据迁移、鉴权策略或不兼容接口的改动，请先说明影响和恢复办法。
 
-## Choose the right repository and branch
+## 工作分支与 PR
 
-Submit source changes to the repository responsible for the feature:
+1. 从最新的 `main` 建立工作分支，围绕一个问题提交源码、必要的测试和文档。
+2. 按下表完成与改动相关的验证。修改界面时，一并检查 [frontend-dist/](frontend-dist/) 的构建差异。
+3. 向 `ZiYan416/suzijay-imghub` 的 `main` 提交 PR，说明改动动机、用户可见的变化、兼容性影响和验证结果。明确列出未实测的环境。界面改动可附脱敏截图。
+4. 等待审查和回归检查。合入 `main` 会触发 Cloudflare Pages 的生产发布。分支推送也可能生成公开预览，不要提交凭据、私人图片、生产数据库或本地配置。
 
-| Repository | Scope | PR target |
-| --- | --- | --- |
-| [CloudFlare-ImgBed](https://github.com/MarSeventh/CloudFlare-ImgBed) | Backend APIs, uploads, file access, storage channels, authentication, database adapters and Pages/Workers/Docker deployment | `dev` |
-| [Sanyue-ImgHub](https://github.com/MarSeventh/Sanyue-ImgHub) | Vue UI, interactions, state management, localization, frontend tests and builds | `dev` |
-| [CloudFlare-ImgBed-Docs](https://github.com/MarSeventh/CloudFlare-ImgBed-Docs) | VitePress user documentation, deployment guides, API documentation and FAQs | `main` |
+## 本地验证
 
-- The main repository uses `main` for releases. The frontend's default branch is `master`, but feature and bug-fix PRs still target `dev`.
-- Unless a maintainer requests otherwise, create your working branch from the relevant PR target. Avoid including unrelated differences from release branches.
-- Submit frontend source changes to the frontend repository. Do not edit bundled scripts in the main repository's `frontend-dist/`; maintainers synchronize frontend artifacts during integration or release.
-- Submit user-documentation changes to the documentation repository.
-- For changes spanning repositories, open separate, linked PRs. Explain the interface contract, compatibility requirements and suggested merge order. Each PR should have a clear responsibility and reproducible validation steps.
+先按[项目首页](README.md)配置 Node.js 24 LTS 和两组锁定依赖。以下命令均从仓库根目录运行。
 
-## Before you start
+| 改动范围 | 建议验证 |
+| --- | --- |
+| Vue 组件、登录页、文案或静态资源 | `npm run test:ui` 和 `npm run build:ui`，在本地检查桌面和小屏布局 |
+| 上传、读图、删除、鉴权或存储 | `npm test`，核对[双域名兼容用例](test/suzijay-compat.test.js)及匿名访问边界 |
+| 数据库与迁移 | 查阅[迁移说明](database/README.md)，在隔离数据上验证升级、历史记录和恢复路径 |
+| 运行时、构建或分发 | 按影响范围运行 `npm run test:server`、`npm run test:edgeone`、`npm run test:registry` 及 [Pages 构建检查](.github/workflows/regression.yml) |
 
-Search existing issues, discussions and PRs to avoid duplicate work. Small fixes can be submitted directly. For significant features, architecture changes, breaking APIs or new dependencies, discuss the problem, proposed approach and compatibility impact in an issue or discussion first.
+尽量扩展已有的[前端测试](frontend/test/README.md)和[后端测试](test/README.md)。回归测试应覆盖变更前能复现的问题，以及需要保留的行为。外链相关改动尤其要保护 `/file/blog/` 和 `/file/typora/` 的文件 ID、内容、类型与访问权限。
 
-For a bug report, include:
+## 代码约定
 
-- Deployment method and version.
-- Minimal reproduction steps, expected behavior and actual results.
-- Relevant storage channel, browser or file-format details.
-- Sanitized logs, screenshots or sample files. Remove secrets, cookies, tokens, private links and personal data.
+- 复用已有组件、语言资源、认证逻辑和数据库适配器。运行时或存储商特有的代码放在相应适配层。
+- 在 [frontend/src/](frontend/src/) 或 [frontend/public/](frontend/public/) 修改界面及素材，使用根目录的构建命令更新产物。避免直接改压缩文件。
+- 提交前查看 `git status` 和 `git diff`，排除无关格式变动、缓存、日志、数据库和临时文件。错误报告与截图中不得包含令牌、Cookie 或私人外链。
 
-For security vulnerabilities, check the repository's Security page for reporting options before disclosing exploitable details or credentials in a public issue or PR.
+## 与上游协作
 
-## Local development and validation
+手动触发 `Upstream Sync` 后，检查生成的待审查分支。后端上游 [CloudFlare-ImgBed](https://github.com/MarSeventh/CloudFlare-ImgBed) 的默认分支是 `main`，前端上游 [Sanyue-ImgHub](https://github.com/MarSeventh/Sanyue-ImgHub) 的默认分支是 `master`。更新后端时应另行比对匹配版本的前端源码，保留定制并重新构建，再按[维护指南](IMGHUB.md)验证和提交 PR。
 
-Use the latest Node.js 24 LTS patch release, npm and the repository's `package-lock.json`. Run each set of commands from the corresponding repository root.
-
-### Main repository
-
-```sh
-npm ci
-npm start
-```
-
-`npm start` runs the local Pages development server on port `8080`, with local state under `data/`. To exercise the Node.js server deployment, use `npm run start:docker`. This runs the server directly without building a Docker image. See [Environment Variables](https://cfbed.sanyue.de/en/config/environment) for runtime options and [Upload Settings](https://cfbed.sanyue.de/en/config/upload) for storage channels.
-
-Before submitting:
-
-```sh
-npm test
-npm run test:server
-npx --no-install wrangler pages functions build functions --outdir data/ci-pages-build
-```
-
-- Automated regressions need no running server or cloud credentials. See [test/README.md](test/README.md) for coverage and limits.
-- Changes to Docker, Worker entry points, database adapters or specific storage channels may require additional build/runtime checks. Describe the environments actually tested in the PR.
-
-### Frontend repository
-
-```sh
-npm ci
-npm run serve
-```
-
-The frontend uses Vue 3 and Vue CLI. Its development server defaults to port `3000`. When connecting to a local backend, check `VUE_APP_BACKEND_URL` in `.env.development` and the existing proxy rules. Keep personal environment settings out of the PR.
-
-Before submitting:
-
-```sh
-npm test
-npm run build
-```
-
-- See the frontend's [test/README.md](https://github.com/MarSeventh/Sanyue-ImgHub/blob/dev/test/README.md) for test scope and maintenance requirements.
-- For UI changes, include useful screenshots or recordings and describe the key interactions and supported devices checked.
-- Reuse existing components, themes, state management and localization. Update relevant language resources when changing user-facing text; identify incomplete translations in the PR.
-
-### Documentation repository
-
-```sh
-npm ci
-npm run docs:dev
-npm run docs:build
-```
-
-- Pages live in `src/`, English pages in `src/en/`, and navigation/sidebar configuration in `src/.vitepress/config.mts`.
-- When adding pages, check navigation, links, image paths, example commands and configuration names.
-- For behavior, API or deployment changes, update the corresponding Chinese and English pages where practical. Identify any language version still needing an update.
-- Follow the existing structure and terminology. Avoid unrelated whole-page reformatting.
-
-## Follow the existing style and architecture
-
-### Match the surrounding code
-
-- Use implementations in the same directory or feature as a reference for naming, indentation, quotes, semicolons, error handling and exports. Keep the backend's existing ESM conventions and the frontend configuration files' existing module system.
-- Avoid mass formatting, renaming or toolchain replacement for personal preference. Structural changes should serve the current task and have a stated reason.
-- Use comments to explain design decisions, compatibility constraints and non-obvious boundaries rather than restating code. Follow existing JSDoc conventions for interfaces or complex logic, and the file's existing Chinese/English comment style.
-- Remove debugging output, temporary comments, dead branches and machine-specific paths or settings.
-
-### Extend existing boundaries
-
-- Check existing utilities and adapters before adding another implementation. Put logic needed by multiple callers in the appropriate shared module, without creating unnecessary abstractions for a single case.
-- Shared backend business code must work across Pages, Workers and the Node.js server. Keep Node-specific filesystem APIs and native dependencies in the relevant deployment adapter, outside shared edge-runtime paths.
-- Reuse the authentication core for permissions and database adapters for data access. Keep provider-specific behavior in storage modules. New endpoints should preserve existing permission, configuration and error-response conventions.
-- Separate generic tools from business policies. For example, shared MIME normalization/inference does not replace image-processing, AI or upload-channel format allowlists, signature checks or capability limits.
-- Before adding dependencies, check whether existing code is sufficient. Explain the need and effects on runtime support, bundle size and deployment. Update manifests and lockfiles only when dependencies actually change.
-
-## Preserve existing correct behavior
-
-When fixing one path, check other callers using the same logic. Keep unrelated behavior outside the change, and verify previously valid inputs, failure paths and edge cases alongside the new scenario.
-
-Pay particular attention to:
-
-- Upload/file-access channel capabilities, multipart and direct uploads, metadata, names, types, response headers, GET/HEAD/Range handling and existing compression policies.
-- Administrator/user separation, token permissions, session expiry and the existing behavior when authentication is not configured.
-- Historical records that may lack newer fields, and existing user configuration, metadata and files.
-
-Do not silently migrate or overwrite existing data. If a migration or incompatible change is necessary, discuss it first and explain its scope, trigger, failure handling and recovery path.
-
-## Add focused regression tests
-
-For bug fixes or behavior changes, add tests where practical that reproduce the problem, verify the fix and protect existing correct behavior. Complex boundaries and permission checks especially benefit from regressions. Text-only or comment changes do not need tests just to increase the count.
-
-- Use the existing framework and helpers. Organize suites by functionality, such as upload, read, delete, update and authentication. Extend the relevant module or add a file for an independent feature.
-- **When adding, removing, renaming or changing tests or helpers, update the affected repository's `test/README.md` in the same PR.** Maintain its module overview, coverage limits, commands and helper descriptions. This requirement applies to both backend and frontend tests.
-- Keep tests independent and repeatable, without live cloud services, external network resources, private credentials or arbitrary delays by default.
-- Mock storage, configuration and other external boundaries as needed, while exercising the real business logic being verified.
-- Report actual commands and results in the PR. Distinguish mocked tests, build checks, manual checks and live-provider validation; identify unverified environments. Passing CI does not establish end-to-end coverage of every deployment or channel.
-
-## Keep PRs atomic
-
-One PR should solve one clear problem or deliver one complete feature, together with its necessary tests and documentation. A maintainer should be able to understand, validate, merge and revert it independently.
-
-- Leave out unrelated fixes, style refactors, dependency upgrades, version bumps and release operations. Split related improvements when they can be delivered independently.
-- Keep a complete fix together when splitting it would produce changes that cannot work independently. Discuss a staged approach for larger work; use a draft PR for early feedback.
-- Review the final diff and remove test output, build caches, temporary scripts, databases, logs and local configuration. Maintained regression tests belong in the PR; temporary verification files do not.
-- Avoid unrelated generated assets. When generated changes are necessary for the task, explain their source and generation command.
-
-Commit titles should preferably follow existing prefixes such as `fix:`, `feat:`, `docs:`, `test:`, `ci:` or `refactor:`, followed by the concrete change. Choose commit boundaries that help review; PRs are not required to contain exactly one commit.
-
-## Describe the final change
-
-Write for a reviewer who has not followed the discussion. Explain the problem, resulting behavior and compatibility impact. A useful PR description is:
-
-```md
-## Problem and change
-Describe the trigger, previous behavior and resulting behavior.
-
-## Compatibility and related changes
-List affected entry points, configuration, historical data and related issues
-or PRs in other repositories. Omit this section if it does not apply.
-
-## Validation
-- Commands actually run and their results
-- Relevant reproduction steps, UI screenshots or provider checks
-- Unverified environments or known limits
-```
-
-Before opening the PR, confirm the repository and target branch, keep the diff focused and run the relevant checks. Continue responding to review in the same PR, and check CI after further commits. Investigate failures rather than deleting relevant cases or weakening assertions to bypass them.
-
-Maintainers consider correctness, compatibility, architecture consistency and maintenance cost when reviewing contributions. CI provides basic checks; merging still requires code review.
+若要把通用修复贡献给原项目，请按[上游贡献指南](https://github.com/MarSeventh/CloudFlare-ImgBed/blob/main/CONTRIBUTING.md)选择仓库和目标分支。保留[后端 MIT 许可](LICENSE)、[前端 MIT 许可](frontend/LICENSE)及素材署名。

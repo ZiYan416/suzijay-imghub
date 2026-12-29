@@ -2,7 +2,15 @@
 data/*
 node_modules
 /wrangler.toml
-/.dev.vars
+.dev.vars
+.dev.vars.*
+.env
+.env.*
+!.env.example
+!.dev.vars.example
+coverage/
+playwright-report/
+test-results/
 /deploy/worker/worker-secrets.json
 /deploy/edgeone/dist/
 /frontend-dist/.sanyue-build.json
