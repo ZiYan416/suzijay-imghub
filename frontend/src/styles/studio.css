@@ -1,0 +1,100 @@
+/* Shared palette for the workspace and Element Plus overlays, including teleports. */
+:root, html.dark {
+    --sj-serif: Georgia, "Times New Roman", "Songti SC", "Noto Serif SC", SimSun, serif;
+    --sj-radius: 16px;
+    --sj-bg: #f6f5f1;
+    --sj-surface: #fffefa;
+    --sj-inset: #efeee8;
+    --sj-line: #dedcd3;
+    --sj-text: #23231f;
+    --sj-muted: #696860;
+    --sj-gold: #876325;
+    --sj-on-gold: #fffefa;
+    --sj-accent-soft: #f3ecdb;
+    --sj-focus: #977637;
+    --el-color-primary-rgb: 135, 99, 37;
+    --el-text-color-placeholder: #847f74;
+}
+html.dark {
+    color-scheme: dark;
+    --sj-bg: #101112;
+    --sj-surface: #191a1b;
+    --sj-inset: #222325;
+    --sj-line: #373737;
+    --sj-text: #f4f0e6;
+    --sj-muted: #b0aca3;
+    --sj-gold: #dec18c;
+    --sj-on-gold: #241c0f;
+    --sj-accent-soft: #322c22;
+    --sj-focus: #e1c083;
+    --el-color-primary-rgb: 222, 193, 140;
+    --el-text-color-placeholder: #97958e;
+}
+:root, html.dark {
+    --bg-color: var(--sj-bg);
+    --primary-color: var(--sj-gold);
+    --primary-color-accent: color-mix(in srgb, var(--sj-gold) 80%, var(--sj-text));
+    --popper-bg-color: var(--sj-surface);
+    --text-bg-color: var(--sj-inset);
+    --el-color-primary: var(--sj-gold);
+    --el-color-primary-light-3: color-mix(in srgb, var(--sj-gold) 70%, var(--sj-surface));
+    --el-color-primary-light-5: color-mix(in srgb, var(--sj-gold) 50%, var(--sj-surface));
+    --el-color-primary-light-7: color-mix(in srgb, var(--sj-gold) 30%, var(--sj-surface));
+    --el-color-primary-light-8: color-mix(in srgb, var(--sj-gold) 20%, var(--sj-surface));
+    --el-color-primary-light-9: var(--sj-accent-soft);
+    --el-color-primary-dark-2: var(--primary-color-accent);
+    --el-text-color-primary: var(--sj-text);
+    --el-text-color-regular: var(--sj-text);
+    --el-text-color-secondary: var(--sj-muted);
+    --el-border-color: var(--sj-line);
+    --el-border-color-light: var(--sj-line);
+    --el-border-color-lighter: color-mix(in srgb, var(--sj-line) 70%, transparent);
+    --el-border-color-extra-light: color-mix(in srgb, var(--sj-line) 50%, transparent);
+    --el-fill-color: var(--sj-inset);
+    --el-fill-color-light: var(--sj-inset);
+    --el-fill-color-lighter: var(--sj-bg);
+    --el-fill-color-blank: var(--sj-surface);
+    --el-bg-color: var(--sj-surface);
+    --el-bg-color-overlay: var(--sj-surface);
+    --el-bg-color-page: var(--sj-bg);
+    --admin-container-bg-color: var(--sj-bg);
+    --admin-container-color: var(--sj-text);
+    --admin-dashborad-stats-bg-color: var(--sj-surface);
+    --admin-dashboard-imgcard-bg-color: var(--sj-surface);
+    --toolbar-button-bg-color: var(--sj-surface);
+    --toolbar-button-color: var(--sj-text);
+    --admin-theme-toggle-color: var(--sj-text);
+    --theme-toggle-color: var(--sj-text);
+    --glass-bg: var(--sj-surface);
+    --glass-border: var(--sj-line);
+    --glass-header-bg: var(--sj-surface);
+    --glass-header-border: var(--sj-line);
+    --upload-header-color: var(--sj-text);
+    --upload-list-file-icon-color: var(--sj-gold);
+    --upload-action-btn-color: var(--sj-muted);
+    --upload-action-btn-hover-bg: var(--sj-inset);
+    --upload-list-item-border-color: var(--sj-line);
+    --file-name-bg: var(--sj-inset);
+    --file-name-border: var(--sj-line);
+    --file-name-hover-bg: var(--sj-accent-soft);
+    --file-name-hover-border: var(--sj-gold);
+}
+body, #app, button, input, select, textarea {
+    font-family: "Segoe UI", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+}
+body { color: var(--sj-text); }
+html :is(a, button, [role="button"], [tabindex="0"]):focus-visible {
+    outline: 2px solid var(--sj-focus);
+    outline-offset: 3px;
+}
+html .el-button--primary:not(.is-plain, .is-link, .is-text) {
+    --el-button-text-color: var(--sj-on-gold);
+    --el-button-hover-text-color: var(--sj-on-gold);
+    --el-button-active-text-color: var(--sj-on-gold);
+    --el-button-hover-bg-color: var(--primary-color-accent);
+    --el-button-hover-border-color: var(--primary-color-accent);
+}
+@media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+    #app *, #app *::after, #app *::before { transition-duration: 0s !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; }
+}

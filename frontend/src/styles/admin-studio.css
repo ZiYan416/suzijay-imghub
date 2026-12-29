@@ -1,0 +1,35 @@
+/* Shared layout and color tokens for the library and account tools. */
+.studio-admin {
+    --admin-width: min(1160px, 100% - 80px);
+    --admin-container-bg-color: var(--sj-bg);
+    --admin-container-color: var(--sj-text);
+    --admin-dashboard-imgcard-bg-color: var(--sj-surface);
+    --admin-dashboard-stats-bg: var(--sj-inset);
+    --glass-bg: var(--sj-surface);
+    --glass-header-bg: var(--sj-inset);
+    --glass-border: var(--sj-line);
+    --glass-border-hover: color-mix(in srgb, var(--sj-gold) 55%, var(--sj-line));
+    --glass-shadow: none;
+    --primary-color: var(--sj-gold);
+    --primary-color-accent: var(--sj-gold);
+    --el-text-color-primary: var(--sj-text);
+    --el-text-color-regular: var(--sj-text);
+    --el-text-color-secondary: var(--sj-muted);
+    --el-border-color: var(--sj-line);
+    --el-border-color-lighter: var(--sj-line);
+    --el-fill-color-light: var(--sj-inset);
+    --el-bg-color: var(--sj-surface);
+    --el-color-primary: var(--sj-gold);
+    --el-color-primary-light-9: var(--sj-accent-soft);
+    --el-color-primary-light-7: var(--sj-line);
+    --settings-accent: var(--sj-gold);
+}
+.studio-admin :is(button, a):focus-visible {
+    outline: 2px solid var(--sj-gold);
+    outline-offset: 2px;
+}
+@media (max-width: 768px) {
+    .studio-admin {
+        --admin-width: calc(100% - 32px);
+    }
+}

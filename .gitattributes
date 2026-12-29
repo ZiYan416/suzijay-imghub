@@ -1,0 +1,2 @@
+# Keep the bytes served by Pages identical to the precompressed files on Windows.
+frontend-dist/** -text

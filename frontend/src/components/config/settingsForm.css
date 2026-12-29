@@ -1,0 +1,249 @@
+/* 读取配置时保留控件外观，避免默认值被误认为已保存的设置。 */
+.settings-panel[aria-busy="true"] {
+    cursor: progress;
+}
+
+.settings-panel[aria-busy="true"] :is(.el-input__inner, .el-select__selection, .el-switch__action, .el-checkbox) {
+    opacity: 0;
+}
+
+.settings-panel[aria-busy="true"] .el-switch {
+    --el-switch-on-color: var(--el-border-color);
+}
+
+.settings-panel[aria-busy="true"] .el-textarea__inner::placeholder {
+    color: transparent;
+}
+
+.settings-panel.initializing :is(.el-switch, .el-checkbox, .el-input, .el-select) {
+    --el-transition-duration: 0s;
+    --el-transition-duration-fast: 0s;
+}
+
+/* 数量和状态标签随数据直接显示。 */
+.settings-panel .el-tag.el-zoom-in-center-enter-from {
+    opacity: 1;
+    transform: none;
+}
+
+/* 占位尺寸由各模块的实际布局决定。快速响应时不闪烁。 */
+.settings-panel .settings-skeleton {
+    opacity: .1;
+    animation: settings-wait 150ms step-end;
+}
+
+@keyframes settings-wait {
+    from { opacity: 0; }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    .settings-panel .settings-skeleton {
+        animation: settings-wait 150ms step-end, settings-pulse 1.1s ease-in-out 150ms infinite alternate;
+    }
+
+    @keyframes settings-pulse {
+        to { opacity: .05; }
+    }
+}
+
+.settings-panel .first-settings {
+    container-type: inline-size;
+    margin-bottom: 32px;
+}
+
+.settings-panel .first-title,
+.settings-panel .second-title {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    text-align: left;
+}
+
+/* 分隔线放在标题外，搜索高亮只包住文字和图标。 */
+.settings-panel .first-title::before,
+.settings-panel .second-title::before {
+    content: "";
+    position: absolute;
+    inset-inline: 0;
+    top: calc(100% + 8px);
+    border-bottom: 1px solid var(--el-border-color-lighter);
+}
+
+.settings-panel .first-title {
+    margin: 28px 0 34px;
+}
+
+.settings-panel .first-title::before {
+    top: calc(100% + 12px);
+    border-bottom: 2px solid var(--el-color-primary-light-7);
+}
+
+.settings-panel .first-title:first-child {
+    margin-top: 0;
+}
+
+.settings-panel .second-title {
+    margin: 20px 0 25px;
+}
+
+.settings-panel .search-highlight {
+    --highlight-fill: color-mix(in srgb, var(--settings-accent) 18%, transparent);
+    --highlight-motion: 1.6s ease-in;
+}
+
+/* 表单和标题用独立底色层，高亮淡出时不改变留白或挤动控件。 */
+.settings-panel .search-highlight:is(.el-form-item, .first-title, .second-title, .provider-section) {
+    position: relative;
+    isolation: isolate;
+}
+
+.settings-panel .search-highlight:is(.el-form-item, .first-title, .second-title, .provider-section)::after {
+    content: "";
+    position: absolute;
+    inset: -5px -12px;
+    border-radius: 10px;
+    pointer-events: none;
+    z-index: -1;
+    animation: setting-fill var(--highlight-motion);
+}
+
+.settings-panel .search-highlight:not(.el-form-item, .first-title, .second-title, .provider-section) {
+    animation: setting-outline var(--highlight-motion);
+}
+
+@keyframes setting-fill {
+    from { background-color: var(--highlight-fill); }
+}
+
+@keyframes setting-outline {
+    from { box-shadow: 0 0 0 5px var(--highlight-fill); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .settings-panel .search-highlight { --highlight-motion: 1.6s steps(1, end); }
+}
+
+/* 按设置区可用宽度排版，侧栏折叠后也能及时调整列数。弹窗沿用自己的布局。 */
+.settings-panel .first-settings > .el-form,
+.settings-panel .settings-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 20px 24px;
+    align-items: center;
+}
+
+.settings-panel .first-settings > .el-form {
+    padding: 20px 24px;
+    background: var(--glass-bg);
+    backdrop-filter: blur(20px) saturate(1.4);
+    -webkit-backdrop-filter: blur(20px) saturate(1.4);
+    border-radius: 16px;
+    border: 1px solid var(--glass-border);
+    box-shadow: var(--glass-shadow);
+}
+
+/* 只配对同时显示的关联字段。控制其他字段显隐的开关独占一行，展开时保持原位。 */
+.settings-panel .first-settings > .el-form > *,
+.settings-panel .settings-grid > * {
+    grid-column: 1 / -1;
+    min-width: 0;
+}
+
+/* 横线只划分功能组，组内用留白和短竖线区分字段。 */
+.settings-panel .first-settings > .el-form > hr,
+.settings-panel .settings-grid > hr {
+    margin: 0;
+    border: 0;
+    border-top: 1px solid var(--el-border-color-lighter);
+}
+
+.settings-panel .first-settings .el-form-item {
+    margin-bottom: 0;
+    flex-direction: column;
+    align-items: flex-start;
+}
+
+.settings-panel .first-settings .el-form-item__label {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    text-align: left;
+    width: auto !important;
+    height: auto;
+    line-height: 1.5;
+    padding: 0 0 8px;
+    font-weight: 500;
+    color: var(--el-text-color-primary);
+}
+
+.settings-panel .first-settings .el-form-item__content {
+    width: 100%;
+    min-width: 0;
+    margin-left: 0 !important;
+    text-align: left;
+}
+
+.settings-panel .first-settings .el-input-number:only-child {
+    width: 100%;
+}
+
+@container (min-width: 760px) {
+    .settings-panel .first-settings > .el-form,
+    .settings-panel .settings-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        column-gap: 40px;
+    }
+
+    .settings-panel .pair-start:has(+ .el-form-item),
+    .settings-panel .pair-start + .el-form-item {
+        grid-column: auto;
+    }
+
+    .settings-panel .pair-start + .el-form-item {
+        position: relative;
+    }
+
+    .settings-panel .pair-start + .el-form-item::before {
+        content: "";
+        position: absolute;
+        left: -20px;
+        top: 0;
+        bottom: 0;
+        border-left: 1px solid var(--el-border-color-lighter);
+    }
+}
+
+/* 宽屏将控件与标签放在同一行，公告、参数列表等保留整行编辑空间。 */
+@container (min-width: 1020px) {
+    .settings-panel .first-settings .el-form-item:not(.setting-block) {
+        flex-direction: row;
+        align-items: center;
+        justify-content: space-between;
+        gap: 16px;
+    }
+
+    .settings-panel .el-form-item:not(.setting-block) > .el-form-item__label {
+        justify-content: flex-start;
+        flex-shrink: 1;
+        padding: 0;
+        max-width: 45%;
+    }
+
+    .settings-panel .el-form-item:not(.setting-block) > .el-form-item__content {
+        /* 单行和双列使用同一控件宽度，让同列输入框的两侧对齐。 */
+        flex: 0 0 clamp(260px, 25cqi, 380px);
+        justify-content: flex-end;
+    }
+}
+
+@container (max-width: 600px) {
+    .settings-panel .first-settings .search-highlight::after {
+        inset-inline: -8px;
+    }
+
+    .settings-panel .first-settings > .el-form {
+        padding: 16px;
+        gap: 16px;
+    }
+}
