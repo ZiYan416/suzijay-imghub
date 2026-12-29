@@ -9,12 +9,15 @@ module.exports = defineConfig({
   parallel: false,
   productionSourceMap: false,
   chainWebpack: config => {
-    // Keep each lazy route's styles in its own order. Share the JavaScript between routes.
     if (process.env.NODE_ENV === 'production') {
+      // Vue CLI disables this for legacy bundles. Our single modern build needs
+      // identical filenames for byte-identical assets on Windows and Linux.
+      config.optimization.set('realContentHash', true);
+      // Keep each lazy route's styles in its own order. Share the JavaScript between routes.
       const { cacheGroups } = config.optimization.get('splitChunks');
       cacheGroups.default = { type: /^javascript/, minChunks: 2, priority: -20, reuseExistingChunk: true };
     }
-    // 首屏资源独立输出内容哈希，不依赖主应用的运行时和样式加载器。
+    // HTML 子编译会提前写入这两个地址。保留源文件哈希，避免主编译压缩后单独改名。
     const entryDirectory = path.resolve(__dirname, 'src/entry');
     config.module.rule('js').exclude.add(entryDirectory);
     config.module.rule('css').exclude.add(entryDirectory);
@@ -22,7 +25,9 @@ module.exports = defineConfig({
       .test(/entry-loader\.(css|js)$/)
       .include.add(entryDirectory).end()
       .type('asset/resource')
-      .set('generator', { filename: 'entry/[name].[contenthash:8][ext]' });
+      .set('generator', {
+        filename: ({ filename, contentHash }) => `entry/entry-loader.${contentHash.slice(0, 8)}${path.extname(filename)}`,
+      });
     // 图片输出固定以站内根路径开头，交由前端 resolveAssetUrl 按 CDN 能力（如是否支持图片）决定是否拼接 CDN。
     config.module.rule('images').set('generator', {
       filename: 'img/[name].[hash:8][ext]',

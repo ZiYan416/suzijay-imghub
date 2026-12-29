@@ -75,7 +75,7 @@ jobs:
       - name: Run regression tests
         run: npm test
 
-      - name: Check upstream review branch preparation offline
+      - name: Check UI entry assets and upstream review branch preparation
         run: node --test test/maintenance/*.test.mjs
 
       - name: Test Registry package tooling

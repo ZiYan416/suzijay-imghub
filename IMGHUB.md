@@ -36,10 +36,12 @@ npm --prefix frontend ci
 npm run test:ui
 npm run build:ui
 npm test
-node --test test/maintenance/prepare-upstream.test.mjs
+node --test "test/maintenance/*.test.mjs"
 ```
 
-`build:ui` 用 Vue CLI 重新生成 `frontend-dist/`，含 gzip 产物，生产构建不输出 source map。提交源码及对应产物。CI 会另行构建，检查文件内容、预压缩文件清单和解压结果。Pages 安装脚本仅打包 SQL、生成部署清单，不会替你编译 Vue。
+`build:ui` 用 Vue CLI 重新生成 `frontend-dist/`，含 gzip 产物，生产构建不输出 source map。提交源码及对应产物。CI 会另行构建，检查文件内容、预压缩文件清单和解压结果。若比对失败，可以在 3 天内下载该次 Actions 的 `frontend-dist-…` 产物，核对平台、文件名和内容差异。Pages 安装脚本仅打包 SQL、生成部署清单，不会替你编译 Vue。
+
+服务端上传回归请使用 Node.js 24。更换 Node.js 主版本后，在该版本下重新执行 `npm ci`，避免混用 SQLite 原生模块。依赖维护时可分别运行 `npm audit --omit=dev` 和 `npm --prefix frontend audit --omit=dev`。先区分 Pages、独立 Node 服务和浏览器实际使用的依赖，再用独立 PR 更新锁文件和回归测试。
 
 本地 8080 端口使用已构建目录，3000 端口使用开发源码。建议在浏览器依次检查登录、上传、复制外链、匿名读图、素材搜索、存储概览和退出。小屏还应检查菜单与设置导航。
 
