@@ -38,8 +38,7 @@ export default {
                 placeholder: this.$t(this.isAdmin ? 'login.adminPasswordPlaceholder' : 'login.passwordPlaceholder'),
                 type: 'password',
                 autocomplete: this.isAdmin ? 'section-admin current-password' : 'section-upload current-password',
-                showPassword: true,
-                icon: 'Lock'
+                showPassword: true
             };
             if (!this.isAdmin) return [password];
             return [
@@ -48,8 +47,7 @@ export default {
                     label: this.$t('login.username'),
                     placeholder: this.$t('login.usernamePlaceholder'),
                     type: 'text',
-                    autocomplete: 'section-admin username',
-                    icon: 'User'
+                    autocomplete: 'section-admin username'
                 },
                 password
             ];

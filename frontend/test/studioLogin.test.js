@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { nextTick, reactive } from 'vue';
 import Login from '@/views/Login.vue';
 import BaseLogin from '@/components/BaseLogin.vue';
+import LoginArtwork from '@/components/LoginArtwork.vue';
 import axios from '@/utils/axios';
 import { mountTemplate } from './helpers/renderTemplate';
 
@@ -26,6 +27,70 @@ function openLogin(admin, redirectedFrom) {
 }
 
 describe('SuziJay sign-in', () => {
+    it('labels the active form, links to the other mode and keeps focus in the next form', async () => {
+        const switchMode = vi.fn();
+        view = mountTemplate(BaseLogin, 'src/components/BaseLogin.vue', {
+            props: {
+                title: '上传登录', fields: [{ key: 'password', label: '上传认证码' }],
+                isAdmin: false, onSwitchMode: switchMode,
+            },
+            globals: { $store: { getters: { userConfig: null } } },
+        });
+        const title = view.find('h1');
+        const change = view.find('.switch-mode');
+        expect(view.find('form').getAttribute('aria-labelledby')).toBe(title.id);
+        expect(title.textContent).toBe('上传登录');
+        expect(change.type).toBe('button');
+        expect(change.textContent).toContain('studio.switchToAdmin');
+        change.focus();
+        change.click();
+        expect(switchMode).toHaveBeenCalledWith(true);
+
+        view.props.isAdmin = true;
+        view.props.title = '管理登录';
+        await nextTick();
+        await nextTick();
+        expect(document.activeElement).toBe(title);
+        expect(title.textContent).toBe('管理登录');
+        expect(change.textContent).toContain('studio.switchToUpload');
+        change.click();
+        expect(switchMode).toHaveBeenLastCalledWith(false);
+
+        view.props.loading = true;
+        await nextTick();
+        expect(change.disabled).toBe(true);
+        change.click();
+        expect(switchMode).toHaveBeenCalledTimes(2);
+    });
+
+    it('uses separate page preferences without exposing an unwanted switch or rendering title markup', async () => {
+        const userConfig = reactive({
+            loginTitle: '<b>上传</b>', adminLoginTitle: '管理入口', showLoginSwitch: false,
+            loginBkImg: '/upload.webp', adminLoginBkImg: '/admin.webp',
+        });
+        view = mountTemplate(BaseLogin, 'src/components/BaseLogin.vue', {
+            props: { title: 'Upload sign-in', isAdmin: false, fields: [] },
+            globals: { $store: { getters: { userConfig } } },
+        });
+        expect(view.find('h1').textContent).toBe('<b>上传</b>');
+        expect(view.find('h1 b')).toBeNull();
+        expect(view.find('.switch-mode')).toBeNull();
+        expect(view.find('[data-stub="LoginArtwork"]').getAttribute('source')).toBe('/upload.webp');
+        view.props.isAdmin = true;
+        await nextTick();
+        expect(view.find('h1').textContent).toBe('管理入口');
+        expect(view.find('.switch-mode')).toBeNull();
+        expect(view.find('[data-stub="LoginArtwork"]').getAttribute('source')).toBe('/admin.webp');
+        userConfig.wallpaperEnabled = false;
+        userConfig.showLoginSwitch = true;
+        userConfig.adminLoginTitle = '';
+        view.props.title = 'Admin sign-in';
+        await nextTick();
+        expect(view.find('[data-stub="LoginArtwork"]')).toBeNull();
+        expect(view.find('h1').textContent).toBe('Admin sign-in');
+        expect(view.find('.switch-mode')).not.toBeNull();
+    });
+
     it('clears typed credentials when changing modes, but keeps them when translating labels', async () => {
         const onSubmit = vi.fn();
         view = mountTemplate(BaseLogin, 'src/components/BaseLogin.vue', {
@@ -126,5 +191,54 @@ describe('SuziJay sign-in', () => {
         await view.vm.handleLogin({ username: 'test', password: 'local' });
         expect($store.commit).toHaveBeenCalledExactlyOnceWith('setAdminLoggedIn', true);
         expect($router.replace).toHaveBeenCalledExactlyOnceWith(destination);
+    });
+});
+
+describe('login artwork', () => {
+    function artwork(source, extra = {}) {
+        view = mountTemplate(LoginArtwork, 'src/components/LoginArtwork.vue', {
+            props: { source, interval: 1400, ...extra },
+        });
+        return view.find('img');
+    }
+
+    it('shows the local sunrise by default', () => {
+        expect(artwork(undefined).getAttribute('src')).toBe('/lunar/dawn.webp');
+    });
+
+    it('drops unavailable images and returns to the local scene when none remain', async () => {
+        const image = artwork(['/first.webp', '/second.webp']);
+        expect(image.getAttribute('src')).toBe('/first.webp');
+        image.dispatchEvent(new Event('error'));
+        await nextTick();
+        expect(image.getAttribute('src')).toBe('/second.webp');
+        image.dispatchEvent(new Event('error'));
+        await nextTick();
+        expect(image.getAttribute('src')).toBe('/lunar/dawn.webp');
+    });
+
+    it('waits for each load, respects motion preferences and stops on unmount', async () => {
+        vi.useFakeTimers();
+        const media = new EventTarget();
+        media.matches = false;
+        vi.stubGlobal('matchMedia', () => media);
+        try {
+            const image = artwork(['/first.webp', '/second.webp']);
+            image.dispatchEvent(new Event('load'));
+            await vi.advanceTimersByTimeAsync(1400);
+            expect(image.getAttribute('src')).toBe('/second.webp');
+            image.dispatchEvent(new Event('load'));
+            media.matches = true;
+            media.dispatchEvent(new Event('change'));
+            await vi.advanceTimersByTimeAsync(3000);
+            expect(image.getAttribute('src')).toBe('/second.webp');
+            media.matches = false;
+            media.dispatchEvent(new Event('change'));
+            view.unmount();
+            view = undefined;
+            expect(vi.getTimerCount()).toBe(0);
+        } finally {
+            vi.useRealTimers();
+        }
     });
 });

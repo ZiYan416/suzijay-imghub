@@ -91,7 +91,7 @@ data() {
     return {
         groupStarts: [
             'ownerName', 'wallpaperEnabled', 'urlPrefix', 'assetCdn',
-            'showDirectorySuggestions', 'defaultConvertToWebp', 'loginBkImg', 'footerLink'
+            'showDirectorySuggestions', 'defaultConvertToWebp', 'uploadBkImg', 'footerLink'
         ],
         // 仅在两个字段同时可见且相邻时并排，保留接口返回的顺序。
         pairs: {
@@ -101,9 +101,9 @@ data() {
             defaultUploadChannel: 'defaultChannelName',
             defaultConvertToWebp: 'defaultCustomerCompress',
             defaultCompressBar: 'defaultCompressQuality',
-            loginBkImg: 'uploadBkImg',
-            footerLink: 'disableFooter',
-            adminLoginBkImg: 'adminBkImg'
+            loginTitle: 'adminLoginTitle',
+            loginBkImg: 'adminLoginBkImg',
+            footerLink: 'disableFooter'
         },
         settings: {
             config: []
@@ -254,6 +254,7 @@ methods: {
             if (cdnSetting && !cdnSetting.value && this.cdnStatus) {
                 cdnSetting.fixed = true;
             }
+            await this.$store.dispatch('fetchUserConfig');
             this.$message.success(this.$t('sysPage.settingsSaved'));
         } catch (error) {
             showRequestError(this.$message, error, this.$t('floatingSave.failed'));

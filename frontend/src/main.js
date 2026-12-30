@@ -20,7 +20,7 @@ import {
     ArrowLeft, ArrowRight, Bell, Check, CircleCheck, Clock, Close, Coin, CopyDocument,
     Delete, Document, FolderAdd, FolderChecked, FolderOpened, Grid, Link, List, Loading,
     Lock, Minus, MoreFilled, Operation, Plus, Refresh, RefreshLeft, RefreshRight, Right,
-    TopRight, Upload, User
+    TopRight, Upload
 } from '@element-plus/icons-vue'
 import 'element-plus/theme-chalk/dark/css-vars.css'
 import './styles/global.css'
@@ -43,7 +43,7 @@ for (const [key, component] of Object.entries({
     ArrowLeft, ArrowRight, Bell, Check, CircleCheck, Clock, Close, Coin, CopyDocument,
     Delete, Document, FolderAdd, FolderChecked, FolderOpened, Grid, Link, List, Loading,
     Lock, Minus, MoreFilled, Operation, Plus, Refresh, RefreshLeft, RefreshRight, Right,
-    TopRight, Upload, User
+    TopRight, Upload
 })) {
     app.component(key, component)
 }

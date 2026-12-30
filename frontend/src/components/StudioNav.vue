@@ -3,8 +3,8 @@
         <div class="studio-inner">
             <router-link class="wordmark" to="/" :aria-label="userConfig?.siteTitle || 'SuziJay ImgHub'">
                 <img v-if="userConfig?.logoUrl" alt="" :src="userConfig.logoUrl" />
-                <img v-else class="studio-mark" :src="guest ? '/lunar/imghub.svg#ivory' : '/lunar/imghub.svg'" alt="" />
-                <span v-if="!guest">{{ userConfig?.siteTitle || 'SuziJay ImgHub' }}</span>
+                <img v-else class="studio-mark" :src="guest && !showTitle ? '/lunar/imghub.svg#ivory' : '/lunar/imghub.svg'" alt="" />
+                <span v-if="!guest || showTitle">{{ userConfig?.siteTitle || 'SuziJay ImgHub' }}</span>
             </router-link>
             <nav v-if="!guest" id="studio-links" :aria-label="$t('studio.nav')">
                 <router-link v-for="item in links" :key="item.key" :to="item.to"
@@ -49,7 +49,7 @@ import axios from '@/utils/axios'
 import { requestErrorCode, requestErrorMessage } from '@/utils/requestError'
 import { toast } from '@/utils/toast'
 
-const props = defineProps({ active: String, guest: Boolean })
+const props = defineProps({ active: String, guest: Boolean, showTitle: Boolean })
 const links = [
     { key: 'upload', to: '/', icon: 'M12 15V3m-5 5 5-5 5 5M4 13v5a3 3 0 0 0 3 3h10a3 3 0 0 0 3-3v-5' },
     { key: 'library', to: '/dashboard', icon: 'M6 4h12q3 0 3 3v10q0 3-3 3H6q-3 0-3-3V7q0-3 3-3Zm-3 12 4-4q1-1 2 0l4 4 3-3q1-1 2 0l3 3M16 9a1.5 1.5 0 1 1-3 0 1.5 1.5 0 0 1 3 0Z' },
@@ -164,7 +164,7 @@ nav a.current svg { color: inherit; }
 .account.current { box-shadow: inset 0 0 0 1px var(--sj-gold); }
 @media (min-width: 851px) and (max-width: 1119px) {
     .studio-nav:not(.guest-nav) .studio-inner { padding-inline: 12px; }
-    .wordmark span, nav a span { display: none; }
+    .studio-nav:not(.guest-nav) .wordmark span, nav a span { display: none; }
     .wordmark, nav a { justify-content: center; padding: 0; }
     .studio-actions { flex-direction: column; }
 }
