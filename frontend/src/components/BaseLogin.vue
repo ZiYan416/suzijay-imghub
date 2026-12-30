@@ -8,7 +8,7 @@
             <h1 v-if="siteTitle && siteTitle !== 'SuziJay ImgHub'" class="custom-title">{{ siteTitle }}</h1>
             <h1 v-else>SuziJay <span>ImgHub</span></h1>
             <form class="login-form" :aria-label="title" @submit.prevent="handleSubmit">
-                <div class="modes" role="group" :aria-label="$t('studio.loginMode')" :class="{ admin: isAdmin }">
+                <div class="modes" role="group" :aria-label="$t('studio.loginMode')">
                     <button type="button" :aria-pressed="!isAdmin" :disabled="loading" @click="$emit('switch-mode', false)">
                         <el-icon><Upload /></el-icon>{{ $t('studio.upload') }}
                     </button>
@@ -164,33 +164,35 @@ h1 span { color: var(--champagne); }
     display: grid;
     grid-template-columns: 1fr 1fr;
     position: relative;
-    border-bottom: 1px solid rgb(249 241 226 / 23%);
+    padding: 4px;
+    gap: 4px;
+    border-radius: 28px;
+    background: rgb(239 225 200 / 9%);
+    box-shadow: inset 0 0 0 1px rgb(250 234 210 / 13%);
+    backdrop-filter: blur(18px);
+    -webkit-backdrop-filter: blur(18px);
 }
-.modes::after {
-    content: "";
-    position: absolute;
-    bottom: -1px;
-    width: 50%;
-    height: 2px;
-    background: var(--champagne);
-    transition: transform .25s ease;
-}
-.modes.admin::after { transform: translateX(100%); }
 .modes button {
     display: flex;
     justify-content: center;
     align-items: center;
     gap: 9px;
-    min-height: 52px;
+    min-height: 44px;
+    border-radius: 24px;
     padding: 0;
     border: 0;
     background: none;
     color: #c3bbaf;
     cursor: pointer;
     font-size: 17px;
-    transition: color .2s;
+    transition: color .2s, background .2s;
 }
-.modes button[aria-pressed="true"] { color: var(--champagne); font-weight: 600; }
+.modes button[aria-pressed="true"] {
+    background: rgb(248 229 197 / 15%);
+    box-shadow: inset 0 1px 0 rgb(250 234 210 / 19%), 0 2px 5px #0002;
+    color: var(--champagne);
+    font-weight: 600;
+}
 .modes button:hover { color: var(--ivory); }
 .modes button:disabled { cursor: wait; }
 .credentials {
@@ -209,7 +211,7 @@ h1 span { color: var(--champagne); }
     --el-input-border-color: rgb(249 241 226 / 28%);
     --el-input-hover-border-color: rgb(249 241 226 / 55%);
     --el-input-focus-border-color: var(--champagne);
-    --el-input-border-radius: 9px;
+    --el-input-border-radius: 15px;
     font-size: 16px;
 }
 .input-container :deep(.el-input__wrapper) {
@@ -224,7 +226,7 @@ h1 span { color: var(--champagne); }
     height: 50px;
     font-size: 16px;
     font-weight: 600;
-    border-radius: 9px;
+    border-radius: 26px;
     color: #251b0f;
     background: var(--champagne);
     border: none;
@@ -270,11 +272,14 @@ h1 span { color: var(--champagne); }
     .input-container label { margin-bottom: 5px; }
     .login-form .submit { margin-top: 4px; height: 44px; }
     .input-container :deep(.el-input__wrapper) { min-height: 44px; }
-    .modes button { min-height: 44px; }
+    .modes { padding: 2px; }
 }
 @media (max-height: 420px) and (orientation: landscape) {
     .login-page .guest-nav { height: 46px; }
     .access-panel { padding-block: 0 10px; }
+}
+@media (prefers-reduced-transparency: reduce) {
+    .modes { background: #201f1c; backdrop-filter: none; }
 }
 @media (prefers-reduced-motion: reduce) {
     .horizon img, .login-form, .credentials { animation: none; }

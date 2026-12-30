@@ -36,26 +36,12 @@
                     :file-list="fileList"
                     :show-file-list="false"
                 >
-                    <svg class="orbital-icon" viewBox="0 0 192 118" fill="none" aria-hidden="true">
-                        <path d="M12 64h168M96 4v110" stroke="currentColor" stroke-dasharray="1 6" opacity=".34" />
-                        <circle cx="96" cy="59" r="52" stroke="currentColor" stroke-dasharray="1 6" opacity=".5" />
-                        <ellipse cx="96" cy="59" rx="85" ry="21" transform="rotate(-21 96 59)" stroke="currentColor" opacity=".56" />
-                        <circle cx="96" cy="59" r="40" fill="var(--sj-surface)" stroke="currentColor" />
-                        <circle cx="96" cy="59" r="36" fill="var(--sj-accent-soft)" />
-                        <g stroke="currentColor" stroke-linecap="round" stroke-width="2.2" stroke-linejoin="round">
-                            <path d="M96 64V40m-10 10 10-10 10 10M78 62v9a4 4 0 0 0 4 4h28a4 4 0 0 0 4-4v-9" />
-                        </g>
-                        <g fill="currentColor">
-                            <circle cx="42" cy="95" r="3.6"/>
-                            <circle cx="145" cy="24" r="2"/>
-                            <path d="M41 23c1 6 2 7 8 8-6 1-7 2-8 8-1-6-2-7-8-8 6-1 7-2 8-8Zm113 48c1 4 2 5 6 6-4 .8-5 2-6 6-.8-4-2-5-6-6 4-1 5-2 6-6Z"/>
-                        </g>
-                    </svg>
+                    <img class="photo-stack" src="@/assets/lunar-stack.svg" alt="" draggable="false" width="238" height="154" />
                     <strong class="touch-title">{{ zh ? '点按选择文件' : 'Tap to select files' }}</strong>
                     <strong class="drop-title">{{ dragging ? (zh ? '松开即可上传' : 'Release to upload') : (zh ? '拖放文件到这里' : 'Drop files here') }}</strong>
                     <span class="touch-hint">{{ zh ? '可同时选择多个文件' : 'Select one or more files' }}</span>
                     <span class="paste-hint">
-                        {{ zh ? '支持批量上传，也可按' : 'Upload multiple files or press' }}
+                        {{ zh ? '支持批量上传，也可以用' : 'Upload in batches or use' }}
                         <kbd>{{ pasteShortcut }}</kbd> {{ zh ? '粘贴' : 'to paste' }}
                     </span>
                     <span class="choose-files"><el-icon><Plus /></el-icon>{{ zh ? '选择文件' : 'Choose files' }}</span>
@@ -1644,8 +1630,8 @@ methods: {
 <style scoped>
 .upload-form {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(340px, 32%);
-    gap: 24px;
+    grid-template-columns: minmax(0, 1fr) clamp(304px, 31%, 356px);
+    gap: clamp(20px, 2vw, 32px);
 }
 .clipboard-paste-receiver {
     position: fixed;
@@ -1658,7 +1644,7 @@ methods: {
 .folder-input { display: none; }
 .upload-panel, .results {
     min-width: 0;
-    padding: 14px 24px 24px;
+    padding: 22px;
     border-radius: var(--sj-radius);
     background: var(--sj-surface);
     border: 1px solid var(--sj-line);
@@ -1671,10 +1657,7 @@ methods: {
     gap: 8px;
 }
 .upload-toolbar, .paste-actions { justify-content: space-between; }
-.upload-toolbar {
-    border-bottom: 1px solid var(--sj-line);
-    margin-bottom: 22px;
-}
+.upload-toolbar { margin-bottom: 20px; }
 .choose-folder, .actions-more {
     background: none;
     color: var(--sj-muted);
@@ -1686,7 +1669,8 @@ methods: {
     padding: 0;
     min-height: 36px;
 }
-.choose-folder:hover, .actions-more:hover { color: var(--sj-gold); }
+.choose-folder { color: var(--sj-accent); padding: 0 6px; border-radius: 10px; font-weight: 500; }
+.choose-folder:hover, .actions-more:hover { background: var(--sj-accent-soft); color: var(--sj-accent); }
 .choose-folder .el-icon { font-size: 18px; }
 .drop-area, .paste-card, .upload-card {
     flex: 1;
@@ -1694,16 +1678,17 @@ methods: {
     display: flex;
 }
 .drop-area {
-    border: 1px dashed color-mix(in srgb, var(--sj-gold) 50%, var(--sj-line));
-    background: color-mix(in srgb, var(--sj-accent-soft) 38%, var(--sj-surface));
-    border-radius: 12px;
-    min-height: 344px;
+    border: 1.5px dashed color-mix(in srgb, var(--sj-accent) 40%, var(--sj-line));
+    background: radial-gradient(ellipse at 50% 37%, color-mix(in srgb, var(--sj-accent-soft) 82%, var(--sj-surface)), transparent 67%),
+        color-mix(in srgb, var(--sj-accent-soft) 22%, var(--sj-surface));
+    border-radius: 15px;
+    min-height: clamp(364px, 46vh, 478px);
     position: relative;
     transition: background-color .2s, border-color .2s;
 }
 .drop-area:hover, .drop-area:focus-within, .drop-area.dragging {
     border-color: var(--sj-gold);
-    background: var(--sj-accent-soft);
+    background-color: var(--sj-accent-soft);
 }
 .drop-area:focus-within, .choose-folder:focus-visible, .actions-more:focus-visible {
     outline: 2px solid var(--sj-gold);
@@ -1720,13 +1705,13 @@ methods: {
 }
 .upload-card :deep(.el-upload > *) { pointer-events: none; }
 .drop-area.dragging .upload-card { pointer-events: none; }
-.orbital-icon {
-    width: 184px;
-    color: var(--sj-gold);
-    margin-bottom: 16px;
-    transition: transform .24s ease;
+.photo-stack {
+    width: min(238px, 82%);
+    height: auto;
+    margin-bottom: 12px;
+    transition: transform .3s cubic-bezier(.2,.85,.3,1);
 }
-.drop-area:is(:hover, .dragging) .orbital-icon { transform: translateY(-4px); }
+.drop-area:is(:hover, .dragging) .photo-stack { transform: translateY(-5px) scale(1.04); }
 .touch-title, .touch-hint { display: none; }
 @media (pointer: coarse) {
     .touch-title, .touch-hint { display: block; }
@@ -1745,9 +1730,10 @@ methods: {
 }
 .choose-files {
     margin-top: 24px;
-    border-radius: 9px;
+    border-radius: 24px;
     color: var(--sj-on-gold);
     background: var(--sj-gold);
+    box-shadow: 0 3px 10px color-mix(in srgb, var(--sj-accent) 18%, transparent);
     padding: 0 24px;
     min-height: 44px;
     font-size: 15px;
@@ -1780,18 +1766,18 @@ methods: {
 .actions .el-icon { margin-right: 6px; }
 .actions-more { padding-left: 8px; font-size: 18px; }
 
-@media (max-width: 980px) {
-    .upload-form { gap: 16px; grid-template-columns: minmax(0, 1fr) 320px; }
-    .upload-panel, .results { padding: 12px 16px 16px; }
+@media (max-width: 1220px) {
+    .upload-form { gap: 18px; grid-template-columns: minmax(0, 1fr) 302px; }
+    .upload-panel, .results { padding: 16px; }
     .choose-folder span { display: none; }
-    .choose-folder { justify-content: center; width: 36px; }
+    .choose-folder { justify-content: center; width: 42px; min-height: 42px; }
 }
-@media (max-width: 760px) {
+@media (max-width: 790px) {
     .upload-form { grid-template-columns: minmax(0, 1fr); }
-    .upload-panel { padding: 6px 14px 14px; }
+    .upload-panel { padding: 12px 14px 14px; }
     .upload-toolbar { margin-bottom: 14px; }
-    .drop-area { min-height: 256px; }
-    .orbital-icon { width: 136px; margin-bottom: 9px; }
+    .drop-area { min-height: 284px; }
+    .photo-stack { width: 164px; margin-bottom: 8px; }
     .choose-files { margin-top: 16px; }
     .upload-card :deep(.el-upload) { padding: 18px 10px; }
     .paste-hint { font-size: 12px; }
@@ -1802,6 +1788,6 @@ methods: {
     .actions { justify-content: space-between; width: 100%; }
 }
 @media (prefers-reduced-motion: reduce) {
-    .drop-area:is(:hover, .dragging) .orbital-icon { transform: none; }
+    .drop-area:is(:hover, .dragging) .photo-stack { transform: none; }
 }
 </style>

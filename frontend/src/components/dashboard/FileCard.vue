@@ -1,6 +1,6 @@
 <template>
     <el-card class="img-card" shadow="never">
-        <el-checkbox v-model="localSelected" @change="$emit('update:selected', localSelected)"></el-checkbox>
+        <el-checkbox v-model="localSelected" :aria-label="displayName" @change="$emit('update:selected', localSelected)"></el-checkbox>
         <div class="file-short-info">
             <div v-if="item.metadata?.ListType === 'White'" class="success-tag">{{ channelTag }}</div>
             <div v-else-if="item.metadata?.ListType === 'Block' || item.metadata?.Label === 'adult'" class="fail-tag">{{ channelTag }}</div>
@@ -20,10 +20,10 @@
         <!-- 视频预览 -->
         <template v-if="isVideo">
             <div v-if="videoLoading" class="skeleton-wrapper"></div>
-            <div v-else-if="videoError" class="error-wrapper" @click="$emit('detail')">
+            <button v-else-if="videoError" type="button" class="error-wrapper" :aria-label="$t('dashboard.detail')" @click="$emit('detail')">
                 <font-awesome-icon icon="exclamation-triangle" class="error-icon"/>
                 <span class="error-text">{{ $t('dashboard.loadFailed') }}</span>
-            </div>
+            </button>
             <video 
                 v-show="!videoLoading && !videoError"
                 :src="fileLink" 
@@ -42,15 +42,19 @@
         </template>
         
         <!-- 音频预览 -->
-        <div v-else-if="isAudio" class="file-preview audio-card-preview" @click="$emit('detail')">
+        <button v-else-if="isAudio" type="button" class="file-preview audio-card-preview"
+            :aria-label="$t('dashboard.detail') + ' ' + displayName" @click="$emit('detail')">
             <font-awesome-icon icon="music" class="file-icon audio-icon"/>
-        </div>
+        </button>
         
         <!-- 图片预览 -->
         <el-image 
             v-else-if="isImage"
             :src="fileLink"
             :alt="item.metadata?.Description || displayName"
+            role="button" tabindex="0" :aria-label="$t('dashboard.preview') + ' ' + displayName"
+            @keydown.enter.prevent="$emit('preview')"
+            @keydown.space.prevent="$emit('preview')"
             @click="$emit('preview')"
             fit="cover" 
             lazy 
@@ -76,34 +80,34 @@
         <!-- 底部覆盖层 -->
         <div class="card-bottom-overlay">
             <div class="file-name-row">
-                <span class="file-name">{{ displayName }}</span>
+                <button type="button" class="file-name" :title="displayName" @click.stop="$emit('detail')">{{ displayName }}</button>
             </div>
             <div class="action-bar">
                 <div class="action-bar-left">
                     <el-tooltip :disabled="disableTooltip" :content="$t('dashboard.detail')" placement="top" :show-after="1000">
-                        <button class="action-btn" @click.stop="$emit('detail')">
+                        <button class="action-btn" type="button" :aria-label="$t('dashboard.detail')" @click.stop="$emit('detail')">
                             <font-awesome-icon icon="info-circle"></font-awesome-icon>
                         </button>
                     </el-tooltip>
                 </div>
                 <div class="action-bar-right">
                     <el-tooltip :disabled="disableTooltip" :content="$t('dashboard.moveFile')" placement="top" :show-after="1000">
-                        <button class="action-btn" @click.stop="$emit('move')">
+                        <button class="action-btn" type="button" :aria-label="$t('dashboard.moveFile')" @click.stop="$emit('move')">
                             <font-awesome-icon icon="file-export"></font-awesome-icon>
                         </button>
                     </el-tooltip>
                     <el-tooltip :disabled="disableTooltip" :content="$t('dashboard.delete')" placement="top" :show-after="1000">
-                        <button class="action-btn action-btn-danger" @click.stop="$emit('delete')">
+                        <button class="action-btn action-btn-danger" type="button" :aria-label="$t('dashboard.delete')" @click.stop="$emit('delete')">
                             <font-awesome-icon icon="trash-alt"></font-awesome-icon>
                         </button>
                     </el-tooltip>
                     <el-tooltip :disabled="disableTooltip" :content="$t('dashboard.downloadFile')" placement="top" :show-after="1000">
-                        <button class="action-btn" @click.stop="$emit('download')">
+                        <button class="action-btn" type="button" :aria-label="$t('dashboard.downloadFile')" @click.stop="$emit('download')">
                             <font-awesome-icon icon="download"></font-awesome-icon>
                         </button>
                     </el-tooltip>
                     <el-tooltip :disabled="disableTooltip" :content="$t('dashboard.copyLink')" placement="top" :show-after="1000">
-                        <button class="action-btn" @click.stop="$emit('copy')">
+                        <button class="action-btn" type="button" :aria-label="$t('dashboard.copyLink')" @click.stop="$emit('copy')">
                             <font-awesome-icon icon="copy"></font-awesome-icon>
                         </button>
                     </el-tooltip>
@@ -270,36 +274,25 @@ export default {
 .file-short-info {
     position: absolute;
     z-index: 10;
-    top: 3px;
-    left: 3px;
+    top: 9px;
+    left: 9px;
+    max-width: calc(100% - 54px);
+    pointer-events: none;
     display: flex;
     gap: 5px;
     align-items: start;
 }
-.success-tag {
-    background-color: rgba(34, 139, 34, 0.6);
-    color: rgba(255, 255, 255, 0.95);
-    border: 1px solid rgba(34, 139, 34, 0.7);
+.success-tag, .fail-tag {
+    background-color: rgb(12 18 30 / 66%);
+    color: #fff;
+    border: 1px solid rgb(255 255 255 / 22%);
     padding: 3px 8px;
-    border-radius: 6px;
+    border-radius: 10px;
     font-size: 11px;
-    font-weight: 500;
-    height: auto;
+    font-weight: 550;
     line-height: 1.2;
-    text-shadow: 0 1px 2px rgba(0, 0, 0, 0.3);
 }
-.fail-tag {
-    background-color: rgba(220, 53, 69, 0.6);
-    color: rgba(255, 255, 255, 0.95);
-    border: 1px solid rgba(220, 53, 69, 0.7);
-    padding: 3px 8px;
-    border-radius: 6px;
-    font-size: 11px;
-    font-weight: 500;
-    height: auto;
-    line-height: 1.2;
-    text-shadow: 0 1px 2px rgba(0, 0, 0, 0.3);
-}
+.fail-tag { background-color: #b62c32; }
 .expiry-tag {
     --expiry-color: var(--el-color-success);
     background-color: var(--expiry-color);
@@ -348,18 +341,34 @@ export default {
 }
 .audio-card-preview {
     cursor: pointer;
+    background: none;
+    border: none;
 }
 .card-bottom-overlay {
     position: absolute;
     bottom: 0;
     left: 0;
     right: 0;
-    background: linear-gradient(to top, rgba(0, 0, 0, 0.55) 0%, rgba(0, 0, 0, 0.25) 50%, transparent 100%);
-    padding: clamp(15px, 2.5vh, 30px) clamp(6px, 1vw, 12px) clamp(5px, 0.8vh, 10px);
+    padding: 30px 10px 10px;
+    background: linear-gradient(transparent, rgb(0 0 0 / 66%));
+    pointer-events: none;
+    transform: translateY(32px);
+    transition: transform .19s ease-out;
     display: flex;
     flex-direction: column;
-    gap: clamp(3px, 0.5vh, 6px);
-    z-index: 10;
+    gap: 4px;
+    z-index: 8;
+}
+.img-card:is(:hover, :focus-within) .card-bottom-overlay {
+    transform: none;
+}
+.img-card:has(.image-preview :focus-visible) {
+    outline: 3px solid var(--sj-focus);
+    outline-offset: 2px;
+}
+.file-name-row button:focus-visible, .action-bar button:focus-visible {
+    outline: 2px solid white;
+    outline-offset: 0;
 }
 .file-name-row {
     display: flex;
@@ -367,6 +376,13 @@ export default {
     justify-content: center;
 }
 .file-name {
+    cursor: pointer;
+    pointer-events: auto;
+    font: inherit;
+    background: transparent;
+    border: 0;
+    padding: 3px 6px;
+    border-radius: 6px;
     color: white;
     font-size: clamp(10px, 1.1vw, 14px);
     text-align: center;
@@ -385,7 +401,7 @@ export default {
     transition: opacity var(--highlight-transition), transform 160ms ease-out;
     pointer-events: none;
 }
-.el-card:hover .action-bar {
+.img-card:is(:hover, :focus-within) .action-bar {
     opacity: 1;
     transform: translateY(0);
     pointer-events: auto;
@@ -393,11 +409,11 @@ export default {
 .action-bar-left, .action-bar-right {
     display: flex;
     align-items: center;
-    gap: clamp(3px, 0.4vw, 6px);
+    gap: 3px;
 }
 .action-btn {
     width: clamp(24px, 2.5vw, 28px);
-    height: clamp(24px, 2.5vw, 28px);
+    height: 28px;
     border: none;
     border-radius: clamp(5px, 0.6vw, 8px);
     background: rgba(255, 255, 255, 0.15);
@@ -444,6 +460,7 @@ export default {
     }
 
     .card-bottom-overlay {
+        transform: none;
         padding: 22px 6px 6px;
     }
 
@@ -485,6 +502,7 @@ export default {
 
 /* 加载失败提示 */
 .error-wrapper {
+    border: 0;
     width: 100%;
     height: 100%;
     display: flex;

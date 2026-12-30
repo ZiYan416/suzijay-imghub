@@ -1,14 +1,15 @@
 <template>
-    <div class="container studio-admin" :class="{ collapsed: isSidebarCollapse, overview: activeIndex === 'status' }"
-        :style="{ '--tab-label-width': labelWidth + 'px' }">
+    <div class="container studio-admin" :class="{ overview: activeIndex === 'status' }">
         <AdminHeader :active-tab="activeIndex === 'status' ? 'overview' : 'systemConfig'">
             <template #search>
                 <SettingsSearch @select="locate" />
+                <div v-if="activeIndex !== 'status'" id="settings-save" :inert="loading" />
+            </template>
+            <template #sections v-if="activeIndex !== 'status'">
+                <SysConfigTabs :active-index="activeIndex" v-model:isCollapse="isSidebarCollapse" @select="selectTab" />
             </template>
         </AdminHeader>
         <div class="settings-workspace">
-            <SysConfigTabs v-if="activeIndex !== 'status'" :active-index="activeIndex" v-model:isCollapse="isSidebarCollapse"
-                @label-width="labelWidth = $event" @select="selectTab" />
             <main class="settings-panel" :class="{ initializing: !controlsReady }"
                 :aria-busy="loading" :aria-label="loading ? $t('common.loading') : undefined"
                 @animationend="clearHighlight">
@@ -45,12 +46,13 @@ const panels = {
 
 export default {
     name: 'SystemConfig',
+    provide: { settingsToolbar: true },
     components: { AdminHeader, SysConfigTabs, SettingsSearch },
     setup() {
         return { panel: useTemplateRef('panel') };
     },
     data() {
-        return { isSidebarCollapse: false, labelWidth: 56, retryKey: 0, controlsReady: false };
+        return { isSidebarCollapse: false, retryKey: 0, controlsReady: false };
     },
     computed: {
         loading() { return !this.panel || this.panel.loading; },
@@ -154,15 +156,12 @@ export default {
 <style src="@/components/config/settingsForm.css"></style>
 <style scoped>
 .container {
-    /* 两侧各 8px 留白，图标占 40px，文字后留 12px。 */
-    --sidebar-width: min(200px, var(--tab-label-width) + 68px);
     background: var(--admin-container-bg-color);
     min-height: var(--page-height);
     color: var(--admin-container-color);
 }
 
-.container.collapsed { --sidebar-width: 56px; }
-
+#settings-save { flex: none; }
 .settings-workspace {
     display: flex;
     align-items: flex-start;
@@ -177,7 +176,8 @@ export default {
 }
 .settings-panel :deep(.first-title) {
     font-size: 20px;
-    font-weight: 550;
+    font-weight: 600;
+    letter-spacing: -.02em;
     color: var(--sj-text);
 }
 .settings-panel :deep(.first-title::before) {
@@ -209,25 +209,9 @@ export default {
     color: var(--el-text-color-regular);
 }
 
-@media (max-width: 768px), (pointer: coarse) and (max-height: 500px) {
-    .container {
-        --tab-height: 52px;
-        --tab-inset: calc(8px + env(safe-area-inset-bottom));
-        --tab-space: calc(var(--tab-height) + var(--tab-inset));
-    }
-
-    .settings-panel {
-        padding-bottom: calc(var(--tab-space) + 68px);
-    }
-
-    .overview .settings-panel { padding-bottom: 28px; }
-
-    .settings-panel :deep([data-setting]) {
-        scroll-margin-bottom: var(--tab-space);
-    }
-
-    .settings-panel :deep(.floating-save-btn) {
-        bottom: calc(var(--tab-space) + 12px);
-    }
+@media (max-width: 850px) {
+    .settings-panel { padding-bottom: 66px; }
+    .overview .settings-panel { padding-bottom: 18px; }
+    .settings-panel :deep([data-setting]) { scroll-margin-bottom: var(--sj-dock); }
 }
 </style>

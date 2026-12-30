@@ -1,6 +1,6 @@
 <template>
+    <StudioNav :active="section" />
     <div class="admin-header-content">
-        <StudioNav :active="section" />
         <header class="admin-heading" data-entry="down">
             <h1>{{ pageTitle }}</h1>
             <div class="admin-header-tools">
@@ -12,6 +12,7 @@
                 </button>
             </div>
         </header>
+        <slot name="sections" />
     </div>
 </template>
 
@@ -51,7 +52,9 @@ export default {
     top: 0;
     z-index: 1500;
     flex: none;
-    background: var(--sj-bg);
+    background: color-mix(in srgb, var(--sj-bg) 87%, transparent);
+    backdrop-filter: blur(22px) saturate(1.35);
+    -webkit-backdrop-filter: blur(22px) saturate(1.35);
 }
 .admin-heading {
     display: flex;
@@ -65,7 +68,7 @@ export default {
 .admin-heading h1 {
     margin: 0;
     color: var(--sj-text);
-    font: 500 clamp(28px, 2.2vw, 36px)/1.25 var(--sj-serif);
+    font: var(--sj-heading);
     text-align: left;
     letter-spacing: .02em;
 }
@@ -110,13 +113,19 @@ export default {
     font-size: inherit;
 }
 .admin-header-tools :deep(.filter-badge) { display: inline-flex; }
+@media (max-width: 850px) {
+    .admin-heading { padding: 18px 0; }
+}
+@media (prefers-reduced-transparency: reduce) {
+    .admin-header-content { background: var(--sj-bg); backdrop-filter: none; }
+}
 @media (max-width: 768px) {
     .admin-heading { flex-wrap: wrap; padding: 20px 0 16px; gap: 14px; }
     .admin-header-tools:has(.search-card) { width: 100%; }
     .link-format { width: 40px; padding: 0; }
     .link-format span { display: none; }
 }
-@media (max-height: 560px) {
+@media (max-height: 560px), (max-width: 520px) {
     .admin-header-content { position: relative; }
 }
 </style>

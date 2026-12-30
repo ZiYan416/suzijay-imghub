@@ -532,9 +532,9 @@ export default {
     text-align: left;
 }
 .workspace {
-    width: min(1160px, 100% - 80px);
+    width: min(1250px, 100% - 2 * var(--sj-gutter));
     margin: 0 auto;
-    padding: clamp(34px, 6vh, 76px) 0 64px;
+    padding: 34px 0 48px;
 }
 .workspace-heading, .workspace-actions, .panel-heading, .format-heading, .setting,
 .channel, .channel span, .channel strong, .folder-field, .folder-field label, .tool,
@@ -544,9 +544,9 @@ export default {
     gap: 8px;
 }
 .workspace-heading, .panel-heading, .format-heading, .setting, .channel { justify-content: space-between; }
-.workspace-heading { margin-bottom: 26px; }
+.workspace-heading { margin-bottom: 24px; }
 h1, h2 { margin: 0; font-weight: 600; }
-h1 { font: 500 clamp(30px, 3.2vw, 42px)/1.2 var(--sj-serif); letter-spacing: -.025em; }
+h1 { font: var(--sj-heading); letter-spacing: .02em; }
 h2 { font-size: 18px; }
 .workspace button {
     background: none;
@@ -566,30 +566,30 @@ h2 { font-size: 18px; }
     padding: 0 15px;
     height: 40px;
     border: 1px solid var(--sj-line);
-    border-radius: 9px;
+    border-radius: 20px;
     background: var(--sj-surface);
     font-size: 14px;
     white-space: nowrap;
 }
 .workspace .tool:hover { border-color: var(--sj-gold); }
 .workspace .el-icon { font-size: 17px; }
-.method-switch { gap: 24px; }
+.method-switch { background: var(--sj-inset); border-radius: 13px; padding: 4px; gap: 2px; }
 .method-switch button {
-    position: relative;
-    min-height: 46px;
-    font-size: 15px;
+    justify-content: center;
+    box-sizing: border-box;
+    min-height: 32px;
+    padding-inline: 14px;
+    border-radius: 10px;
+    font-size: 14px;
+    gap: 6px;
     color: var(--sj-muted);
+    white-space: nowrap;
 }
 .method-switch button[aria-pressed=true] {
     font-weight: 600;
     color: var(--sj-text);
-}
-.method-switch button[aria-pressed=true]::after {
-    content: "";
-    position: absolute;
-    inset: auto 0 -1px;
-    height: 2px;
-    background: var(--sj-gold);
+    background: var(--sj-surface);
+    box-shadow: 0 1px 4px #31261121, 0 0 0 1px #31261106;
 }
 .method-switch button[aria-pressed=true] .el-icon { color: var(--sj-gold); }
 .options {
@@ -599,8 +599,8 @@ h2 { font-size: 18px; }
     display: flex;
     flex-direction: column;
     min-width: 0;
-    gap: 23px;
-    padding: 22px 26px;
+    gap: 24px;
+    padding: 24px;
     font-size: 14px;
 }
 .options .advanced, .options .link-settings {
@@ -611,7 +611,7 @@ h2 { font-size: 18px; }
     color: var(--sj-muted);
     font-size: 13px;
 }
-.options .advanced { height: 32px; }
+.options .advanced { height: 32px; color: var(--sj-accent); }
 .options .link-settings .el-icon, .channel strong .el-icon { font-size: 12px; }
 .field-label { font-weight: 500; }
 .settings-field { display: grid; gap: 10px; }
@@ -677,23 +677,23 @@ h2 { font-size: 18px; }
 .channel strong { color: var(--sj-text); font-weight: 500; word-break: break-all; }
 .channel:hover strong { color: var(--sj-gold); }
 
-@media (max-width: 980px) {
-    .workspace { width: calc(100% - 48px); }
+@media (max-width: 1220px) {
     .options { padding: 20px; gap: 18px; }
 }
-@media (max-width: 760px) {
-    .workspace { width: calc(100% - 32px); padding-top: 26px; }
+@media (max-width: 850px) {
+    .workspace { padding-block: 18px 12px; }
     .workspace-heading { margin-bottom: 18px; }
     .workspace-heading .tool { padding: 0 10px; gap: 5px; height: 36px; font-size: 13px; }
     .workspace-heading h1 { font-size: 28px; }
     .workspace-heading { flex-wrap: wrap; }
     .workspace-actions { gap: 6px; }
-    .method-switch { gap: 18px; }
-    .method-switch button { font-size: 14px; gap: 6px; }
+    .method-switch button { min-height: 36px; }
     .options { padding: 16px 18px 20px; }
     .folder-input :deep(.el-input__inner) { font-size: 16px; }
 }
 @media (max-width: 380px) {
+    .method-switch button { font-size: 13px; padding-inline: 8px; }
+    .method-switch button .el-icon { display: none; }
     .settings-field :deep(.el-segmented) { font-size: 12px; }
     .workspace-heading h1 { font-size: 24px; }
     .workspace-heading .tool { padding-inline: 8px; }

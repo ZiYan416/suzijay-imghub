@@ -1,5 +1,6 @@
 {
   "studio": {
+    "thumbnailSize": "Thumbnail size",
     "nav": "Main navigation",
     "upload": "Upload",
     "library": "Library",
@@ -1152,6 +1153,19 @@
   "language": {
     "switchTo": "中/En",
     "switchLanguage": "Switch Language"
+  },
+  "accessPage": {
+    "notFound": {
+      "title": "Page not found",
+      "description": "Check the link or find the file again in your library."
+    },
+    "blocked": {
+      "title": "Image unavailable",
+      "description": "Access to this image is restricted. Ask the person who shared it to check the permissions."
+    },
+    "support": "Report an issue",
+    "empty": "No public files in this folder",
+    "gallery": "Public gallery"
   },
   "whitelist": {
     "title": "Whitelist Mode Enabled",

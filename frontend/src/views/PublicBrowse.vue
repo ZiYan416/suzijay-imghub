@@ -3,16 +3,19 @@
     <!-- 顶部导航栏 -->
     <header class="header" data-entry="down">
       <div class="header-left">
-        <a class="logo" href="https://github.com/ZiYan416/suzijay-imghub" target="_blank" rel="noopener">{{ siteName }}</a>
+        <a class="logo" href="https://github.com/ZiYan416/suzijay-imghub" target="_blank" rel="noopener" :aria-label="siteName">
+          <img :class="{ 'gallery-mark': !userConfig?.logoUrl }" :src="userConfig?.logoUrl || '/lunar/imghub.svg'" alt="" width="34" height="34">
+          <span>{{ siteName }}</span>
+        </a>
       </div>
       <div class="header-center">
-        <div class="breadcrumb">
-          <span class="breadcrumb-item" @click="goToRoot">{{ rootDirName }}</span>
+        <nav class="breadcrumb" :aria-label="$t('accessPage.gallery')">
+          <button type="button" class="breadcrumb-item" @click="goToRoot">{{ rootDirName }}</button>
           <template v-for="(part, index) in pathParts" :key="index">
             <span class="breadcrumb-sep">/</span>
-            <span class="breadcrumb-item" @click="goToPath(index)">{{ part }}</span>
+            <button type="button" class="breadcrumb-item" @click="goToPath(index)">{{ part }}</button>
           </template>
-        </div>
+        </nav>
       </div>
       <div class="header-right">
         <!-- 搜索框：默认只显示放大镜，点击展开 -->
@@ -21,25 +24,26 @@
           class="search-box"
           :class="{ expanded: searchExpanded }"
           @click="!searchExpanded && toggleSearch()"
+          @keydown.esc="closeSearch"
         >
-          <span class="search-icon" v-if="!searchExpanded">
+          <button type="button" class="search-icon" ref="searchButton" :aria-label="$t('publicBrowse.searchPlaceholder')" v-if="!searchExpanded">
             <svg viewBox="0 0 24 24" fill="currentColor" width="20" height="20"><path d="M15.5 14h-.79l-.28-.27C15.41 12.59 16 11.11 16 9.5 16 5.91 13.09 3 9.5 3S3 5.91 3 9.5 5.91 16 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z"/></svg>
-          </span>
+          </button>
           <template v-else>
             <input 
               type="text" 
               v-model="searchInput" 
               @keyup.enter="handleSearch"
-              :placeholder="$t('publicBrowse.searchPlaceholder')"
+              :placeholder="$t('publicBrowse.searchPlaceholder')" :aria-label="$t('publicBrowse.searchPlaceholder')"
               class="search-input"
               ref="searchInputRef"
             />
-            <span class="search-icon" @click="handleSearch">
+            <button type="button" class="search-icon" :aria-label="$t('publicBrowse.searchPlaceholder')" @click="handleSearch">
               <svg viewBox="0 0 24 24" fill="currentColor" width="16" height="16"><path d="M15.5 14h-.79l-.28-.27C15.41 12.59 16 11.11 16 9.5 16 5.91 13.09 3 9.5 3S3 5.91 3 9.5 5.91 16 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z"/></svg>
-            </span>
+            </button>
           </template>
         </div>
-        <ToggleDark class="theme-toggle-btn" />
+        <ToggleDark />
         <span class="file-count">{{ $t('publicBrowse.fileCount', { count: totalCount }) }}</span>
       </div>
     </header>
@@ -52,6 +56,8 @@
 
     <!-- 错误提示 -->
     <div v-else-if="error" class="error-container" data-entry="up">
+      <img class="gallery-mark" src="/lunar/imghub.svg" alt="" width="60" height="60">
+      <h1>{{ $t('accessPage.gallery') }}</h1>
       <p>{{ error }}</p>
       <button v-if="canRetry" @click="loadFiles" class="retry-btn">{{ $t('publicBrowse.retry') }}</button>
       <div class="error-credit">
@@ -71,13 +77,16 @@
 
     <!-- 瀑布流容器 -->
     <div v-else class="gallery-container" data-entry="up" ref="galleryContainer">
+      <p v-if="!files.length && !folders.length && !loading" class="gallery-empty">{{ $t('accessPage.empty') }}</p>
       <!-- 文件夹区域 -->
       <div v-if="folders.length > 0" class="folders-section">
         <div class="folders-grid">
           <div 
             v-for="folder in folders" 
             :key="folder.name"
-            class="folder-card"
+            class="folder-card" role="button" tabindex="0"
+            @keydown.enter.prevent="enterFolder(folder.name)"
+            @keydown.space.prevent="enterFolder(folder.name)"
             @click="enterFolder(folder.name)"
           >
             <div class="folder-icon">
@@ -99,9 +108,12 @@
             v-for="file in column" 
             :key="file.name"
             class="waterfall-item"
-            @click="openPreview(file)"
           >
-            <div class="image-wrapper" :class="{ loaded: file.loaded }">
+            <div class="image-wrapper" :class="{ loaded: file.loaded }"
+              @pointerenter="e => e.pointerType === 'mouse' && e.currentTarget.querySelector('video')?.play()"
+              @pointerleave="e => e.pointerType === 'mouse' && e.currentTarget.querySelector('video')?.pause()">
+              <button class="open-media" type="button" :aria-label="$t('dashboard.preview') + ' ' + getFileName(file.name)"
+                @click.stop="openPreview(file)"></button>
               <img 
                 v-if="isImage(file)"
                 :src="getFileUrl(file.name)" 
@@ -117,8 +129,6 @@
                 loop
                 preload="metadata"
                 @loadedmetadata="onVideoLoad($event, file)"
-                @pointerenter="e => e.pointerType === 'mouse' && e.target.play()"
-                @pointerleave="e => e.pointerType === 'mouse' && e.target.pause()"
               ></video>
               <div v-else-if="isAudio(file)" class="audio-placeholder">
                 <svg class="audio-icon" viewBox="0 0 24 24" fill="currentColor"><path d="M12 3v10.55c-.59-.34-1.27-.55-2-.55-2.21 0-4 1.79-4 4s1.79 4 4 4 4-1.79 4-4V7h4V3h-6z"/></svg>
@@ -165,11 +175,17 @@
     </div>
 
     <!-- 图片预览弹窗 -->
-    <div v-if="previewVisible" class="preview-modal" @click.self="closePreview">
-      <button class="preview-close" @click.stop="closePreview">
+    <dialog v-if="previewVisible" ref="previewDialog" class="preview-modal" :aria-label="$t('dashboard.preview')"
+        @cancel.prevent="closePreview" @click.self="closePreview" @keydown="previewKey">
+      <button class="preview-close" :aria-label="$t('common.close')" @click.stop="closePreview">
         <svg viewBox="0 0 24 24" fill="currentColor"><path d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
       </button>
       
+      <div v-if="currentPreviewFile" class="media-tools">
+        <button type="button" @click="copyLink(currentPreviewFile.name)">{{ $t('publicBrowse.copyLink') }}</button>
+        <button type="button" @click="downloadFile(currentPreviewFile.name)">{{ $t('publicBrowse.downloadBtn') }}</button>
+      </div>
+
       <!-- 桌面端：简单单图显示（用 v-if 而非 CSS 隐藏，避免全屏时问题） -->
       <div v-if="!isMobile" class="preview-content" @click.stop @wheel.prevent="handleWheel">
         <img 
@@ -177,6 +193,7 @@
           :key="'img-' + currentPreviewFile.name"
           :src="getFileUrl(currentPreviewFile.name)" 
           class="preview-image"
+          :alt="getFileName(currentPreviewFile.name)"
           :style="desktopImageStyle"
           draggable="false"
           @mousedown="onImageMouseDown"
@@ -208,6 +225,10 @@
           :is-active="true"
           @audio-ended="onAudioEnded"
         />
+        <div v-else-if="currentPreviewFile" class="other-file-preview">
+          <svg viewBox="0 0 24 24" fill="currentColor"><path d="M14 2H6c-1.1 0-2 .9-2 2v16c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V8l-6-6zm-1 7V3.5L18.5 9H13z"/></svg>
+          <span class="file-name">{{ getFileName(currentPreviewFile.name) }}</span>
+        </div>
       </div>
       
       <!-- 手机端预览：视频和音频完全独立（用 v-if 确保只渲染一个） -->
@@ -288,23 +309,23 @@
       </div>
       
       <!-- 桌面端按钮 -->
-      <button class="preview-prev" @click.stop="prevImage" v-if="!isMobile && previewIndex > 0">
+      <button class="preview-prev" :aria-label="$t('imagePreview.previous')" @click.stop="prevImage" v-if="!isMobile && previewIndex > 0">
         <svg viewBox="0 0 24 24" fill="currentColor"><path d="M15.41 7.41L14 6l-6 6 6 6 1.41-1.41L10.83 12z"/></svg>
       </button>
-      <button class="preview-next" @click.stop="nextImage" v-if="!isMobile && previewIndex < mediaFiles.length - 1">
+      <button class="preview-next" :aria-label="$t('imagePreview.next')" @click.stop="nextImage" v-if="!isMobile && previewIndex < mediaFiles.length - 1">
         <svg viewBox="0 0 24 24" fill="currentColor"><path d="M10 6L8.59 7.41 13.17 12l-4.58 4.59L10 18l6-6z"/></svg>
       </button>
       
       <!-- 桌面端旋转按钮 -->
-      <button class="rotate-btn" @click.stop="rotateImage" v-if="!isMobile" :title="$t('publicBrowse.rotate90')">
+      <button class="rotate-btn" @click.stop="rotateImage" v-if="!isMobile && currentPreviewFile && isImage(currentPreviewFile)" :title="$t('publicBrowse.rotate90')">
         <svg viewBox="0 0 24 24" fill="currentColor"><path d="M16.89 8.53l1.41-1.42C19.2 8.27 19.76 9.61 19.93 11h-2.02c-.14-.87-.49-1.72-1.02-2.47zM17.91 13h2.02c-.17 1.39-.72 2.73-1.62 3.89l-1.41-1.42c.52-.75.87-1.59 1.01-2.47zm-1.01 5.32c-1.16.9-2.51 1.44-3.9 1.61V17.9c.87-.15 1.71-.49 2.46-1.03l1.44 1.45zM11 4.07V1l4.55 4.55L11 10V6.09c-2.84.48-5 2.94-5 5.91s2.16 5.43 5 5.91v2.02c-3.95-.49-7-3.85-7-7.93s3.05-7.44 7-7.93z"/></svg>
       </button>
       
       <!-- 页码指示器 -->
-      <div class="page-indicator">
+      <div class="page-indicator" aria-live="polite">
         {{ previewIndex + 1 }} / {{ mediaFiles.length }}
       </div>
-    </div>
+    </dialog>
   </div>
 </template>
 
@@ -313,6 +334,7 @@ import axios from 'axios';
 import { mapGetters } from 'vuex';
 import TransformMedia from '@/components/browse/TransformMedia.vue';
 import ToggleDark from '@/components/ToggleDark.vue';
+import { copyText } from '@/utils/copyText';
 import { hardStopAll, installGlobalMediaGuards } from '@/utils/mediaManager';
 import { isImageFile, isVideoFile, isAudioFile } from '@/utils/mimeTypes';
 
@@ -467,6 +489,7 @@ export default {
     document.addEventListener('pointerdown', this.handleSearchOutside);
   },
   beforeUnmount() {
+    if (this.previewVisible) this.closePreview();
     if (this.observer) {
       this.observer.disconnect();
     }
@@ -544,6 +567,11 @@ export default {
           this.$refs.searchInputRef?.focus();
         });
       }
+    },
+
+    closeSearch() {
+      this.searchExpanded = false;
+      this.$nextTick(() => this.$refs.searchButton?.focus());
     },
 
     handleSearchOutside(event) {
@@ -841,19 +869,13 @@ export default {
       }
     },
 
-    copyLink(name) {
-      const url = this.getFileUrl(name);
-      navigator.clipboard?.writeText(url).then(() => {
+    async copyLink(name) {
+      try {
+        await copyText(this.getFileUrl(name), this.$refs.previewDialog || document.body);
         this.showToast(this.$t('publicBrowse.copied'));
-      }).catch(() => {
-        const input = document.createElement('input');
-        input.value = url;
-        document.body.appendChild(input);
-        input.select();
-        document.execCommand('copy');
-        document.body.removeChild(input);
-        this.showToast(this.$t('publicBrowse.copied'));
-      });
+      } catch {
+        this.showToast(this.$t('dashboard.copyFailed'));
+      }
     },
 
     showToast(msg) {
@@ -863,7 +885,8 @@ export default {
       const toast = document.createElement('div');
       toast.className = 'copy-toast';
       toast.textContent = msg;
-      document.body.appendChild(toast);
+      toast.setAttribute('role', 'status');
+      (this.$refs.previewDialog || document.body).appendChild(toast);
       
       setTimeout(() => toast.classList.add('show'), 10);
       setTimeout(() => {
@@ -877,6 +900,12 @@ export default {
       link.href = this.getFileUrl(name);
       link.download = name.split('/').pop();
       link.click();
+    },
+
+    previewKey(event) {
+      if (event.target.closest('input, video, audio, .plyr') || event.altKey || event.metaKey || event.ctrlKey) return;
+      if (event.key === 'ArrowLeft') this.prevImage();
+      if (event.key === 'ArrowRight') this.nextImage();
     },
 
     openPreview(file) {
@@ -895,6 +924,7 @@ export default {
         this.gestureLocked = false;
         document.body.style.overflow = 'hidden';
         this.$nextTick(() => {
+          this.$refs.previewDialog?.showModal();
           this.viewportW = this.$refs.mobileViewport?.getBoundingClientRect().width || window.innerWidth;
         });
       }
@@ -903,6 +933,7 @@ export default {
     closePreview() {
       // 关闭预览先硬停全站，再关弹窗
       hardStopAll(null);
+      this.$refs.previewDialog?.close();
       this.previewVisible = false;
       this.imageRotation = 0;
       this.imageScale = 1;
@@ -1175,193 +1206,140 @@ export default {
 
 
 <style scoped>
+
 .public-browse {
-  background: #0a0a0a;
-  color: #fff;
+  background: var(--sj-bg);
+  color: var(--sj-text);
+  font-family: var(--sj-font);
 }
 
 .header {
-  position: relative;
+  position: sticky;
+  top: 0;
   z-index: 100;
-  display: flex;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(max-content, 1fr);
+  grid-template-areas: "brand path tools";
+  gap: 18px;
   align-items: center;
-  justify-content: space-between;
-  padding: 16px 24px;
-  background: rgba(15, 15, 15, 0.95);
-  border-bottom: 1px solid #1a1a1a;
+  padding: 14px max(var(--sj-gutter), calc((100% - 1352px) / 2));
+  background: var(--sj-glass);
+  backdrop-filter: blur(24px) saturate(1.3);
+  -webkit-backdrop-filter: blur(24px) saturate(1.3);
+  border-bottom: 1px solid var(--sj-line);
 }
-
-.header-left {
-  flex: 0 0 auto;
-  z-index: 1;
-  display: flex;
+.header-left { grid-area: brand; min-width: 0; justify-self: start; max-width: 100%; }
+.logo {
+  display: inline-flex;
   align-items: center;
-  gap: 8px;
+  vertical-align: middle;
+  gap: 10px;
+  max-width: 100%;
+  font: 600 21px/1.2 var(--sj-serif);
+  letter-spacing: -.8px;
+  color: var(--sj-text);
+  text-decoration: none;
 }
-
+.logo img { flex: none; object-fit: contain; }
+.gallery-mark { filter: brightness(0); }
+html.dark .gallery-mark { filter: brightness(0) invert(1); }
+.logo span { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.logo:hover { color: var(--sj-accent); }
 .header-right {
-  flex: 0 0 auto;
-  z-index: 1;
+  grid-area: tools;
+  justify-self: end;
   display: flex;
   align-items: center;
   gap: 10px;
 }
-
-/* 搜索框：默认只显示放大镜图标 */
 .search-box {
-  --search-control-size: 2.5rem;
-  --search-icon-size: 18px;
-  --search-icon-offset: 10px;
-  position: relative;
   display: flex;
-  flex: 0 0 auto;
+  flex: none;
   align-items: center;
-  justify-content: center;
-  gap: 6px;
-  width: var(--search-control-size);
-  height: var(--search-control-size);
+  height: 40px;
+  width: 40px;
   box-sizing: border-box;
-  padding: 0 10px;
-  background-color: var(--glass-bg);
-  border: 1px solid var(--glass-border);
-  border-radius: 12px;
-  box-shadow: none;
-  backdrop-filter: blur(20px) saturate(1.4);
-  -webkit-backdrop-filter: blur(20px) saturate(1.4);
-  overflow: hidden;
-  transition: width 0.22s ease, border-color 0.2s ease, background-color 0.2s ease;
-  will-change: width;
+  background: var(--sj-surface);
+  border: 1px solid var(--sj-line);
+  border-radius: 13px;
+  transition: width 0.2s ease;
+}
+.search-box.expanded { width: 200px; }
+.search-box:hover, .search-box:focus-within { border-color: var(--sj-accent); }
+.search-icon {
+  color: var(--sj-text);
+  display: grid;
+  place-items: center;
+  background: transparent;
+  border: none;
+  width: 38px;
+  height: 38px;
+  padding: 0;
+  flex: none;
   cursor: pointer;
+  border-radius: inherit;
 }
-
-html.dark .search-box {
-  border-color: var(--glass-border);
-}
-
-.search-box:hover {
-  border-color: var(--glass-border-hover);
-}
-
-html.dark .search-box:hover {
-  border-color: var(--glass-border-hover);
-}
-
-.search-box .search-icon {
-  position: absolute;
-  right: var(--search-icon-offset);
-  flex: 0 0 auto;
-  color: var(--theme-toggle-color);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-
-.search-box .search-icon svg {
-  width: var(--search-icon-size);
-  height: var(--search-icon-size);
-}
-
-/* 搜索框展开状态 */
-.search-box.expanded {
-  width: 180px;
-  padding-right: calc(var(--search-icon-offset) + var(--search-icon-size) + 6px);
-}
-
-.search-box.expanded .search-input {
-  flex: 1 1 auto;
-  width: 0;
-  min-width: 0;
-}
-
-.search-box:focus-within {
-  border-color: color-mix(in srgb, var(--primary-color-accent) 72%, transparent);
-}
-
 .search-input {
   background: transparent;
   border: none;
   outline: none;
-  color: var(--el-text-color-primary);
-  font-size: 12px;
+  color: var(--sj-text);
+  min-width: 0;
+  flex: 1;
+  padding: 0 0 0 12px;
+  font: inherit;
+  font-size: 14px;
 }
-
-.search-input::placeholder {
-  color: var(--el-text-color-placeholder);
-  font-size: 11px;
-}
-
-@media (max-width: 600px) {
-  .header-right {
-    gap: 8px;
-  }
-}
-
-/* 与主题按钮组件保持相同的移动端尺寸断点 */
-@media (max-width: 768px) {
-  .search-box {
-    --search-control-size: 2rem;
-    --search-icon-size: 15px;
-    --search-icon-offset: 8px;
-    padding: 0 7px;
-  }
-  
-  .search-box.expanded {
-    width: 150px;
-  }
-  
-  .search-box.expanded .search-input {
-    font-size: 11px;
-  }
-  
-}
-
-.header-center {
-  position: absolute;
-  left: 50%;
-  transform: translateX(-50%);
-  z-index: 0;
-}
-
-.logo {
-  font-size: 20px;
-  font-weight: 600;
-  color: #fff;
-  text-decoration: none;
-  cursor: pointer;
-  transition: opacity 0.2s;
-}
-
-.logo:hover {
-  opacity: 0.8;
-}
-
+.search-input::placeholder { color: var(--sj-muted); }
+.header-center { grid-area: path; min-width: 0; }
 .breadcrumb {
   display: flex;
   align-items: center;
+  justify-content: safe center;
+  overflow-x: auto;
   gap: 4px;
   font-size: 14px;
+  scrollbar-width: thin;
+  padding: 3px;
 }
-
 .breadcrumb-item {
-  padding: 6px 12px;
-  border-radius: 6px;
+  flex: none;
+  font: inherit;
+  padding: 9px 10px;
+  border: none;
+  border-radius: 10px;
+  background: transparent;
   cursor: pointer;
-  transition: background 0.2s;
-  color: #ccc;
+  color: var(--sj-muted);
 }
-
-.breadcrumb-item:hover {
-  background: #252525;
-  color: #fff;
+.breadcrumb-item:last-child { color: var(--sj-text); font-weight: 600; }
+.breadcrumb-item:hover { background: var(--sj-inset); }
+.breadcrumb-sep, .file-count { color: var(--sj-muted); }
+.file-count { font-size: 13px; font-variant-numeric: tabular-nums; }
+.gallery-empty {
+  margin: 20vh auto;
+  text-align: center;
+  color: var(--sj-muted);
 }
-
-.breadcrumb-sep {
-  color: #444;
+@media (max-width: 850px) {
+  .header {
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas: "brand tools" "path path";
+    gap: 4px 10px;
+    padding-block: 12px 4px;
+  }
+  .header-right { gap: 8px; }
+  .logo { font-size: 17px; }
+  .breadcrumb { justify-content: flex-start; margin-left: -10px; }
+  .file-count { display: none; }
+  .search-box.expanded { width: min(50vw, 230px); }
+  .search-input { font-size: 16px; }
 }
-
-.file-count {
-  color: #666;
-  font-size: 14px;
+@media (max-width: 480px) {
+  .header:has(.search-box.expanded) .logo span { display: none; }
+}
+@media (prefers-reduced-transparency: reduce) {
+  .header { background: var(--sj-bg); backdrop-filter: none; }
 }
 
 .loading-container, .error-container {
@@ -1370,7 +1348,7 @@ html.dark .search-box:hover {
   align-items: center;
   justify-content: center;
   min-height: calc(var(--page-height) * 0.6);
-  color: #666;
+  color: var(--sj-muted);
 }
 
 .error-credit {
@@ -1394,7 +1372,7 @@ html.dark .search-box:hover {
   display: flex;
   align-items: center;
   gap: 6px;
-  color: #C8C9CC;
+  color: var(--sj-muted);
   text-decoration: none;
   transition: color 0.2s;
 }
@@ -1406,8 +1384,8 @@ html.dark .search-box:hover {
 .loading-spinner {
   width: 48px;
   height: 48px;
-  border: 3px solid #222;
-  border-top-color: #3b82f6;
+  border: 3px solid var(--sj-line);
+  border-top-color: var(--sj-accent);
   border-radius: 50%;
   animation: spin 1s linear infinite;
 }
@@ -1415,8 +1393,8 @@ html.dark .search-box:hover {
 .loading-spinner-small {
   width: 24px;
   height: 24px;
-  border: 2px solid #222;
-  border-top-color: #3b82f6;
+  border: 2px solid var(--sj-line);
+  border-top-color: var(--sj-accent);
   border-radius: 50%;
   animation: spin 1s linear infinite;
 }
@@ -1427,19 +1405,16 @@ html.dark .search-box:hover {
 
 .retry-btn {
   margin-top: 20px;
-  padding: 10px 32px;
-  background: #3b82f6;
+  min-height: 44px;
+  padding: 10px 24px;
+  background: var(--sj-accent);
   border: none;
-  border-radius: 8px;
-  color: #fff;
-  font-size: 14px;
+  border-radius: 24px;
+  color: var(--sj-on-accent);
+  font: inherit;
   cursor: pointer;
-  transition: background 0.2s;
 }
-
-.retry-btn:hover {
-  background: #2563eb;
-}
+.retry-btn:hover { filter: brightness(.94); }
 
 .gallery-container {
   padding: 8px;
@@ -1469,23 +1444,23 @@ html.dark .search-box:hover {
   align-items: center;
   justify-content: center;
   padding: 24px 16px;
-  background: #141414;
+  background: var(--sj-surface);
   border-radius: 12px;
-  border: 1px solid #1a1a1a;
+  border: 1px solid var(--sj-line);
   cursor: pointer;
   transition: all 0.2s;
 }
 
 .folder-card:hover {
-  background: #1a1a1a;
-  border-color: #333;
+  background: var(--sj-inset);
+  border-color: var(--sj-accent);
 }
 
 .folder-icon {
   width: 48px;
   height: 48px;
   margin-bottom: 12px;
-  color: #555;
+  color: var(--sj-accent);
 }
 
 .folder-icon svg {
@@ -1495,7 +1470,7 @@ html.dark .search-box:hover {
 
 .folder-name {
   font-size: 14px;
-  color: #999;
+  color: var(--sj-muted);
   text-align: center;
   word-break: break-all;
 }
@@ -1520,8 +1495,8 @@ html.dark .search-box:hover {
   position: relative;
   border-radius: 12px;
   overflow: hidden;
-  background: #141414;
-  border: 1px solid #1a1a1a;
+  background: var(--sj-surface);
+  border: 1px solid var(--sj-line);
   min-height: 180px;
 }
 
@@ -1529,7 +1504,7 @@ html.dark .search-box:hover {
   content: '';
   position: absolute;
   inset: 0;
-  background: #1a1a1a;
+  background: var(--sj-inset);
   background-size: 200% 100%;
   animation: shimmer 1.5s infinite;
   z-index: 1;
@@ -1557,13 +1532,27 @@ html.dark .search-box:hover {
 }
 
 .image-wrapper:hover {
-  border-color: #333;
+  border-color: var(--sj-accent);
 }
 
-.overlay {
+.open-media {
   position: absolute;
   inset: 0;
-  background: rgba(0,0,0,0.5);
+  width: 100%;
+  padding: 0;
+  background: transparent;
+  border: none;
+  cursor: pointer;
+  z-index: 3;
+}
+.open-media:focus-visible { outline-offset: -4px; }
+.image-wrapper:has(.open-media:focus-visible) { outline: 3px solid var(--sj-focus); outline-offset: 2px; }
+
+.overlay {
+  pointer-events: none;
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(transparent 40%, #0009);
   opacity: 0;
   transition: opacity 0.2s;
   display: flex;
@@ -1573,7 +1562,8 @@ html.dark .search-box:hover {
   z-index: 10;
 }
 
-.image-wrapper:hover .overlay {
+.image-wrapper:hover .overlay,
+.image-wrapper:focus-within .overlay {
   opacity: 1;
 }
 
@@ -1584,8 +1574,8 @@ html.dark .search-box:hover {
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  background: #141414;
-  color: #555;
+  background: var(--sj-surface);
+  color: var(--sj-muted);
   gap: 12px;
   padding: 16px;
   box-sizing: border-box;
@@ -1598,7 +1588,7 @@ html.dark .search-box:hover {
 
 .file-name {
   font-size: 12px;
-  color: #FAFAFA;
+  color: var(--sj-text);
   text-align: center;
   word-break: break-all;
   max-width: 100%;
@@ -1616,7 +1606,7 @@ html.dark .search-box:hover {
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  background: #16213e;
+  background: var(--sj-accent-soft);
   gap: 12px;
   padding: 16px;
   box-sizing: border-box;
@@ -1625,12 +1615,12 @@ html.dark .search-box:hover {
 .audio-icon {
   width: 48px;
   height: 48px;
-  color: #C8C9CC;
+  color: var(--sj-text);
 }
 
 .audio-name {
   font-size: 12px;
-  color: #FAFAFA;
+  color: var(--sj-text);
   text-align: center;
   word-break: break-all;
   max-width: 100%;
@@ -1642,13 +1632,18 @@ html.dark .search-box:hover {
 }
 
 .overlay-actions {
+  pointer-events: none;
   display: flex;
   gap: 8px;
 }
 
+.image-wrapper:is(:hover, :focus-within) .overlay-actions { pointer-events: auto; }
+@media (hover: none) {
+  .overlay { display: none; }
+}
 .action-btn {
-  width: 32px;
-  height: 32px;
+  width: 38px;
+  height: 38px;
   border: none;
   border-radius: 50%;
   background: rgba(255,255,255,0.08);
@@ -1711,7 +1706,7 @@ html.dark .search-box:hover {
   display: flex;
   align-items: center;
   gap: 12px;
-  color: #666;
+  color: var(--sj-muted);
   font-size: 14px;
 }
 
@@ -1723,7 +1718,7 @@ html.dark .search-box:hover {
 .credit-link {
   display: block;
   margin-top: 8px;
-  color: #555;
+  color: var(--sj-muted);
   font-size: 12px;
   text-decoration: none;
   transition: color 0.2s;
@@ -1736,10 +1731,18 @@ html.dark .search-box:hover {
 
 /* 预览弹窗 */
 .preview-modal {
+  margin: 0;
+  padding: 0;
+  border: none;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  color: white;
   position: fixed;
   inset: 0;
   z-index: 1000;
-  background: rgba(0,0,0,0.97);
+  background: #101112;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -1819,7 +1822,7 @@ html.dark .search-box:hover {
 
 .other-file-preview .file-name {
   font-size: 14px;
-  color: #FAFAFA;
+  color: white;
   text-align: center;
   padding: 0 20px;
   word-break: break-all;
@@ -1856,6 +1859,26 @@ html.dark .search-box:hover {
   -webkit-user-drag: none;
 }
 
+.media-tools {
+  position: fixed;
+  inset: calc(20px + env(safe-area-inset-top)) auto auto calc(16px + env(safe-area-inset-left));
+  display: flex;
+  z-index: 1010;
+  padding: 3px;
+  border-radius: 24px;
+  background: rgb(42 43 49 / 88%);
+}
+.media-tools button {
+  border: 0;
+  border-radius: 22px;
+  padding: 0 14px;
+  height: 42px;
+  background: transparent;
+  color: white;
+  font: 500 14px var(--sj-font);
+  cursor: pointer;
+}
+.media-tools button:hover { background: #ffffff24; }
 .preview-close {
   position: fixed;
   top: calc(20px + env(safe-area-inset-top));
@@ -1983,26 +2006,6 @@ html.dark .search-box:hover {
 
 /* 手机端 */
 @media (max-width: 600px) {
-  .header {
-    padding: 10px 12px;
-  }
-  
-  .header-left .logo {
-    font-size: 16px;
-  }
-  
-  .breadcrumb {
-    font-size: 12px;
-  }
-  
-  .breadcrumb-item {
-    padding: 4px 8px;
-  }
-  
-  .file-count {
-    font-size: 12px;
-  }
-  
   .gallery-container {
     padding: 6px;
   }
@@ -2070,134 +2073,5 @@ html.dark .search-box:hover {
 :global(.copy-toast.show) {
   opacity: 1;
   transform: translateX(-50%) translateY(0);
-}
-
-/* 白天模式（跟随全局 dark class） */
-:root:not(.dark) .public-browse {
-  background: #f5f5f5;
-  color: #333;
-}
-
-:root:not(.dark) .header {
-  background: rgba(255, 255, 255, 0.95);
-  border-bottom-color: #e0e0e0;
-}
-
-:root:not(.dark) .logo {
-  color: #333;
-}
-
-:root:not(.dark) .breadcrumb-item {
-  color: #666;
-}
-
-:root:not(.dark) .breadcrumb-item:hover {
-  background: #e8e8e8;
-  color: #333;
-}
-
-:root:not(.dark) .breadcrumb-sep {
-  color: #ccc;
-}
-
-:root:not(.dark) .file-count {
-  color: var(--el-text-color-secondary);
-}
-
-:root:not(.dark) .loading-container,
-:root:not(.dark) .error-container {
-  color: var(--el-text-color-secondary);
-}
-
-:root:not(.dark) .error-credit {
-  color: #4E5969;
-}
-
-:root:not(.dark) .error-credit-links a {
-  color: #1D2129;
-}
-
-:root:not(.dark) .loading-spinner {
-  border-color: #ddd;
-  border-top-color: #3b82f6;
-}
-
-:root:not(.dark) .loading-spinner-small {
-  border-color: #ddd;
-  border-top-color: #3b82f6;
-}
-
-:root:not(.dark) .folder-card {
-  background: #fff;
-  border-color: #e0e0e0;
-}
-
-:root:not(.dark) .folder-card:hover {
-  background: #fafafa;
-  border-color: #ccc;
-}
-
-:root:not(.dark) .folder-icon {
-  color: var(--el-text-color-secondary);
-}
-
-:root:not(.dark) .folder-name {
-  color: #666;
-}
-
-:root:not(.dark) .image-wrapper {
-  background: #fff;
-  border-color: #e0e0e0;
-}
-
-:root:not(.dark) .image-wrapper::before {
-  background: var(--el-border-color-lighter);
-}
-
-:root:not(.dark) .image-wrapper:hover {
-  border-color: #ccc;
-}
-
-:root:not(.dark) .file-placeholder {
-  background: #f5f5f5;
-  color: var(--el-text-color-secondary);
-}
-
-:root:not(.dark) .file-name {
-  color: #1D2129;
-}
-
-:root:not(.dark) .audio-placeholder {
-  background: #EFF6FF;
-}
-
-:root:not(.dark) .audio-icon {
-  color: #4E5969;
-}
-
-:root:not(.dark) .audio-name {
-  color: #1D2129;
-}
-
-:root:not(.dark) .no-more {
-  color: #bbb;
-}
-
-:root:not(.dark) .credit-link {
-  color: #aaa;
-}
-
-:root:not(.dark) .credit-link:hover {
-  color: #666;
-}
-
-:root:not(.dark) .loading-more {
-  color: var(--el-text-color-secondary);
-}
-
-:root:not(.dark) .floating-page-indicator {
-  background: color-mix(in srgb, var(--el-fill-color-blank) 85%, transparent);
-  color: var(--el-text-color-primary);
-  box-shadow: none;
 }
 </style>

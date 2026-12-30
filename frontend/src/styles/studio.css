@@ -1,5 +1,13 @@
 /* Shared palette for the workspace and Element Plus overlays, including teleports. */
 :root, html.dark {
+    --sj-font: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+    --sj-side: 226px;
+    --sj-gutter: clamp(26px, 4vw, 64px);
+    --sj-dock: 0px;
+    --sj-heading: 500 clamp(28px, 2.2vw, 36px)/1.25 var(--sj-serif);
+    --sj-accent: var(--sj-gold);
+    --sj-on-accent: var(--sj-on-gold);
+    --sj-glass: color-mix(in srgb, var(--sj-surface) 87%, transparent);
     --sj-serif: Georgia, "Times New Roman", "Songti SC", "Noto Serif SC", SimSun, serif;
     --sj-radius: 16px;
     --sj-bg: #f6f5f1;
@@ -31,6 +39,7 @@ html.dark {
     --el-text-color-placeholder: #97958e;
 }
 :root, html.dark {
+    --el-font-family: var(--sj-font);
     --bg-color: var(--sj-bg);
     --primary-color: var(--sj-gold);
     --primary-color-accent: color-mix(in srgb, var(--sj-gold) 80%, var(--sj-text));
@@ -80,7 +89,7 @@ html.dark {
     --file-name-hover-border: var(--sj-gold);
 }
 body, #app, button, input, select, textarea {
-    font-family: "Segoe UI", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+    font-family: var(--sj-font);
 }
 body { color: var(--sj-text); }
 html :is(a, button, [role="button"], [tabindex="0"]):focus-visible {
@@ -94,7 +103,34 @@ html .el-button--primary:not(.is-plain, .is-link, .is-text) {
     --el-button-hover-bg-color: var(--primary-color-accent);
     --el-button-hover-border-color: var(--primary-color-accent);
 }
+html .el-dropdown__popper.el-popper,
+html .el-dropdown-menu { border-radius: 14px; }
+html .el-dropdown-menu { padding: 5px; }
+html .el-dropdown-menu .el-dropdown-menu__item { border-radius: 9px; min-height: 34px; }
+html .el-dialog:not(.is-fullscreen) { --el-dialog-border-radius: 20px; }
+html .el-button.is-round { padding-inline: 17px; }
+@media (max-width: 1119px) {
+    :root, html.dark { --sj-side: 78px; --sj-gutter: 28px; }
+}
+:is(.studio-admin.container, .upload-page) {
+    box-sizing: border-box;
+    padding-inline-start: var(--sj-side);
+    padding-bottom: var(--sj-dock);
+}
+@media (max-width: 850px) {
+    :root, html.dark {
+        --sj-side: 0px;
+        --sj-gutter: clamp(16px, 4vw, 28px);
+        --sj-dock: calc(84px + env(safe-area-inset-bottom));
+    }
+}
+@media (pointer: coarse) {
+    html .el-dropdown-menu .el-dropdown-menu__item { min-height: 44px; }
+}
+@media (prefers-reduced-transparency: reduce), (forced-colors: active) {
+    :root, html.dark { --sj-glass: var(--sj-surface); }
+}
 @media (prefers-reduced-motion: reduce) {
     html { scroll-behavior: auto; }
-    #app *, #app *::after, #app *::before { transition-duration: 0s !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; }
+    body *, body *::after, body *::before { transition-duration: 0s !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; }
 }

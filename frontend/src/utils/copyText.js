@@ -1,4 +1,4 @@
-export async function copyText(text) {
+export async function copyText(text, container = document.body) {
     if (navigator.clipboard?.writeText) {
         try {
             await navigator.clipboard.writeText(text);
@@ -10,7 +10,7 @@ export async function copyText(text) {
     const textarea = document.createElement('textarea');
     textarea.style.cssText = 'position:fixed;clip:rect(0 0 0 0);top:10px';
     textarea.value = text;
-    document.body.appendChild(textarea);
+    container.appendChild(textarea);
     try {
         textarea.select();
         if (!document.execCommand?.('copy')) throw new Error('Copy failed');

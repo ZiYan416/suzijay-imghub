@@ -1,5 +1,5 @@
 <template>
-    <nav class="settings-tabs" :class="{ collapsed: isCollapse }" :data-entry="bottomBar ? 'up' : 'left'"
+    <nav class="settings-tabs" :class="{ collapsed: isCollapse }" data-entry="down"
         :aria-label="$t('sysConfigTabs.navigation')">
         <div class="tab-list" :class="{ sliding: preview !== null }" :style="{ '--active-tab': preview ?? activeTab }"
             @touchmove.passive="previewTab" @touchend="finishSlide" @touchcancel="preview = null">
@@ -9,7 +9,7 @@
                 :aria-label="$t(tab.title)" :title="$t(tab.title)"
                 @click="$emit('select', tab.id)">
                 <SettingsTabIcon :tab="tab.id" />
-                <span ref="labels" class="full-label">{{ $t(tab.title) }}</span>
+                <span class="full-label">{{ $t(tab.title) }}</span>
                 <span class="short-label">{{ $t('sysConfigTabs.short.' + tab.id) }}</span>
             </button>
         </div>
@@ -21,7 +21,7 @@
 </template>
 
 <script setup>
-import { computed, onMounted, onBeforeUnmount, ref } from 'vue';
+import { computed, ref } from 'vue';
 import { useMediaQuery } from '@vueuse/core';
 import SettingsTabIcon from '@/components/icons/SettingsTabIcon.vue';
 import { settingsTabs as allTabs } from './settingsOptions';
@@ -30,15 +30,15 @@ import { settingsTabs as allTabs } from './settingsOptions';
 const settingsTabs = allTabs.filter(tab => tab.id !== 'status');
 
 const props = defineProps({ activeIndex: String, isCollapse: Boolean });
-const emit = defineEmits(['select', 'update:isCollapse', 'label-width']);
-const bottomBar = useMediaQuery('(max-width: 768px), (pointer: coarse) and (max-height: 500px)');
+const emit = defineEmits(['select', 'update:isCollapse']);
+const compact = useMediaQuery('(max-width: 850px)');
 const activeTab = computed(() => settingsTabs.findIndex(tab => tab.id === props.activeIndex));
 
 // 横向滑动只预览选中位置，松手后才触发路由跳转和未保存检查。
 const preview = ref(null);
 function previewTab(event) {
     const list = event.currentTarget;
-    if (event.touches.length !== 1 || !bottomBar.value) return;
+    if (event.touches.length !== 1 || !compact.value) return;
     const { clientX, clientY } = event.touches[0];
     const bounds = list.getBoundingClientRect();
     const index = Math.floor((clientX - bounds.left) / bounds.width * settingsTabs.length);
@@ -53,119 +53,58 @@ function finishSlide(event) {
     emit('select', tab.id);
 }
 
-// 观察文字本身的宽度，切换语言、加载字体或折叠时都不必临时展开侧栏。
-const labels = ref([]);
-const observer = new ResizeObserver(() => {
-    const width = Math.max(...labels.value.map(label => label.offsetWidth));
-    if (width) emit('label-width', width);
-});
-onMounted(() => labels.value.forEach(label => observer.observe(label)));
-onBeforeUnmount(() => observer.disconnect());
 </script>
 
 <style scoped>
 .settings-tabs {
-    position: sticky;
-    z-index: 1000;
-    top: 176px;
-    flex: none;
-    width: var(--sidebar-width);
-    max-height: max(230px, var(--page-height) - 205px);
-    overflow: hidden auto;
-    border-radius: 16px;
-    background: var(--glass-bg);
-    border: 1px solid var(--glass-border);
-    transition: width .3s ease;
+    position: relative;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    width: var(--admin-width);
+    margin: 0 auto 22px;
+    padding-bottom: 15px;
+    border-bottom: 1px solid var(--sj-line);
     --selected-bg: var(--sj-accent-soft);
 }
-
-.tab-list { padding: 8px; }
-
+.tab-list { display: flex; align-items: stretch; gap: 4px; }
 button {
-    display: flex;
+    display: inline-flex;
     align-items: center;
-    gap: 12px;
-    width: 100%;
-    box-sizing: border-box;
-    height: 46px;
-    overflow: hidden;
-    padding: 0 12px;
-    color: inherit;
-    background: transparent;
-    border: 0;
-    border-radius: 10px;
-    font: inherit;
-    font-size: 14px;
-    font-weight: 500;
-    cursor: pointer;
-    transition: background-color var(--highlight-transition), color var(--highlight-transition);
-}
-
-button svg {
-    width: 16px;
-    height: 16px;
-    flex: none;
-}
-
-.full-label {
-    flex: none;
-    white-space: nowrap;
-    transition: opacity .2s ease .05s;
-}
-
-.collapsed .full-label {
-    opacity: 0;
-    transition: opacity .1s ease;
-}
-
-.toggle {
     justify-content: center;
-    border-top: 1px solid color-mix(in srgb, currentColor 8%, transparent);
-    border-radius: 0;
+    gap: 8px;
+    height: 40px;
+    padding-inline: clamp(9px, 1.1vw, 19px);
+    color: var(--sj-muted);
+    background: transparent;
+    border: none;
+    border-radius: 20px;
+    font: 500 14px/1 var(--sj-font);
+    cursor: pointer;
+    transition: color .2s, background .2s;
 }
-
-.short-label { display: none; }
-
+button svg { width: 17px; height: 17px; flex: none; }
+.toggle { padding-inline: 13px; }
+.toggle svg { width: 13px; }
+.short-label, .collapsed .full-label { display: none; }
 @media (hover: hover) {
-    button:hover { background: color-mix(in srgb, currentColor 6%, transparent); }
+    button:hover { background: var(--sj-inset); color: var(--sj-text); }
 }
-
 button[aria-current] {
     color: var(--settings-accent);
     background: var(--selected-bg);
+    font-weight: 600;
 }
-
-@media (prefers-reduced-motion: reduce) {
-    .settings-tabs, .full-label, .collapsed .full-label { transition: none; }
-}
-
-@media (max-width: 768px), (pointer: coarse) and (max-height: 500px) {
-    .settings-tabs {
-        position: fixed;
-        left: 50%;
-        top: auto;
-        bottom: var(--tab-inset);
-        transform: translateX(-50%);
-        box-sizing: border-box;
-        width: min(368px, 100% - 32px);
-        height: var(--tab-height);
-        padding: 3px;
-        max-height: none;
-        /* 底栏会覆盖正文，沿用侧栏的边框和圆角，增加底色以保证文字清晰。 */
-        background: color-mix(in srgb, var(--glass-bg) 48%, var(--el-bg-color));
-        backdrop-filter: blur(var(--glass-backdrop-blur)) saturate(1.4);
-        -webkit-backdrop-filter: blur(var(--glass-backdrop-blur)) saturate(1.4);
-        transition: none;
-    }
-
+@media (max-width: 850px) {
+    .settings-tabs { margin-bottom: 16px; padding-bottom: 12px; }
     .toggle, .full-label { display: none; }
     .short-label { display: block; }
-
     .tab-list {
         position: relative;
         display: grid;
-        height: 100%;
-        padding: 0;
+        width: 100%;
+        height: 50px;
+        gap: 0;
         grid-auto-flow: column;
         grid-auto-columns: 1fr;
         touch-action: pan-y;

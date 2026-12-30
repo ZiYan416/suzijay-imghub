@@ -81,14 +81,14 @@ export default {
 <style scoped>
 .batch-floating-bar {
   position: fixed;
-  left: 50%;
-  bottom: max(84px, calc(72px + env(safe-area-inset-bottom)));
+  left: calc(50% + var(--sj-side) / 2);
+  bottom: max(24px, calc(var(--sj-dock) + 6px));
   transform: translateX(-50%);
   z-index: 1200;
   display: flex;
   align-items: center;
   gap: 8px;
-  max-width: min(720px, calc(100vw - 48px));
+  max-width: min(720px, calc(100vw - var(--sj-side) - 48px));
   padding: 8px;
   border: 1px solid var(--admin-batch-toolbar-border);
   border-radius: 18px;
@@ -207,7 +207,7 @@ export default {
   .batch-floating-bar {
     left: 50%;
     right: auto;
-    bottom: max(76px, calc(64px + env(safe-area-inset-bottom)));
+    bottom: calc(var(--sj-dock) + 6px);
     transform: translateX(-50%);
     width: max-content;
     max-width: calc(100vw - 24px);

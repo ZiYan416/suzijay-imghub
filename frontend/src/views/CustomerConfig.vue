@@ -267,7 +267,6 @@ export default {
     min-height: var(--page-height);
     color: var(--admin-container-color);
     margin: 0;
-    padding: 0;
 }
 
 .main-container {

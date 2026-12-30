@@ -1,6 +1,6 @@
 /* Shared layout and color tokens for the library and account tools. */
 .studio-admin {
-    --admin-width: min(1160px, 100% - 80px);
+    --admin-width: min(1440px, 100% - 2 * var(--sj-gutter));
     --admin-container-bg-color: var(--sj-bg);
     --admin-container-color: var(--sj-text);
     --admin-dashboard-imgcard-bg-color: var(--sj-surface);
@@ -27,9 +27,4 @@
 .studio-admin :is(button, a):focus-visible {
     outline: 2px solid var(--sj-gold);
     outline-offset: 2px;
-}
-@media (max-width: 768px) {
-    .studio-admin {
-        --admin-width: calc(100% - 32px);
-    }
 }

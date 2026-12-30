@@ -21,6 +21,14 @@
             <button class="next" :aria-label="$t('imagePreview.next')" @click="changeImage(1)"><ArrowRight /></button>
         </div>
 
+        <div class="caption" :title="current.alt">{{ current.alt }}</div>
+        <div v-if="images.length > 1 && zoom === 1" class="filmstrip glass" role="group" :aria-label="$t('dashboard.preview')">
+            <button v-for="(image, offset) in neighbors" :key="startIndex + offset" type="button"
+                :aria-label="image.alt" :aria-current="startIndex + offset === index ? 'true' : undefined"
+                @click="changeImage(startIndex + offset - index)">
+                <img :src="image.src" alt="" draggable="false" decoding="async" />
+            </button>
+        </div>
         <div v-if="size" class="glass tools">
             <button :title="$t('imagePreview.zoomOut')" :aria-label="$t('imagePreview.zoomOut')" @click="zoomAt(zoom / 1.2)"><Minus /></button>
             <button class="scale" :title="$t(sizeLabel)" :aria-label="$t(sizeLabel)" @click="toggleSize">
@@ -47,6 +55,8 @@ const stage = ref(null);
 const index = ref(props.initialIndex);
 const failed = ref(false);
 const current = computed(() => props.images[index.value]);
+const startIndex = computed(() => Math.max(0, Math.min(index.value - 2, props.images.length - 5)));
+const neighbors = computed(() => props.images.slice(startIndex.value, startIndex.value + 5));
 const {
     size, zoom, scale, imageStyle, dragging, resetImage, rotate, zoomAt, toggleSize, wheel,
     start, move, end, cancelGesture, moved
@@ -74,7 +84,7 @@ function loadFailed() {
 
 function changeImage(step) {
     const count = props.images.length;
-    if (count < 2) return;
+    if (count < 2 || !step) return;
     clearTimeout(tapTimer);
     resetImage();
     failed.value = false;
@@ -135,7 +145,7 @@ onBeforeUnmount(() => {
 <style>
 /* 整个预览一起淡入淡出，避免遮罩先消失时图片仍停在页面上。 */
 .el-modal-dialog.image-viewer-mask {
-    --el-overlay-color-lighter: rgba(13, 16, 22, .92);
+    --el-overlay-color-lighter: #101112;
 }
 .image-preview-enter-active {
     transition: opacity .2s ease-out;
@@ -170,7 +180,7 @@ onBeforeUnmount(() => {
     padding: 0;
     border: none;
     border-radius: 0 !important;
-    background: transparent !important;
+    background: #101112 !important;
     backdrop-filter: none;
     -webkit-backdrop-filter: none;
 }
@@ -219,7 +229,7 @@ button {
     transition: background var(--highlight-transition);
 }
 .glass, .paging, .paging > * {
-    background: rgba(35, 38, 46, .72);
+    background: rgba(35, 35, 36, .8);
     border: 1px solid rgba(255, 255, 255, .16);
     backdrop-filter: blur(8px);
     -webkit-backdrop-filter: blur(8px);
@@ -268,7 +278,42 @@ button:active { background: rgba(255, 255, 255, .2); }
     display: flex;
     align-items: center;
     padding: 4px;
-    border-radius: 16px;
+    border-radius: 28px;
+}
+.caption {
+    position: absolute;
+    top: calc(17px + env(safe-area-inset-top));
+    left: 50%;
+    transform: translateX(-50%);
+    text-align: center;
+    line-height: 36px;
+    color: white;
+    font-size: 14px;
+    max-width: 56vw;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    text-shadow: 0 1px 6px #000, 0 0 16px #000;
+    pointer-events: none;
+}
+.filmstrip {
+    display: flex;
+    gap: 4px;
+    position: absolute;
+    bottom: calc(76px + env(safe-area-inset-bottom));
+    left: 50%;
+    transform: translateX(-50%);
+    padding: 6px;
+    border-radius: 18px;
+}
+.filmstrip button { width: 45px; height: 44px; border-radius: 11px; padding: 2px; }
+.filmstrip img { width: 100%; height: 100%; object-fit: cover; border-radius: 9px; opacity: .68; }
+.filmstrip button[aria-current] { background: white; }
+.filmstrip button:is(:hover, [aria-current]) img { opacity: 1; }
+@media (max-width: 768px), (max-height: 520px) { .caption { display: none; } }
+@media (max-height: 520px) { .filmstrip { display: none; } }
+@media (prefers-reduced-transparency: reduce) {
+    .glass, .paging > * { background: #292929; backdrop-filter: none; }
 }
 .scale {
     width: 58px;

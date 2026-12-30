@@ -103,11 +103,15 @@ const presetSiteIcon = (userConfig) => {
     appleIconLink.rel = 'apple-touch-icon';
     maskIconLink.rel = 'mask-icon';
 
-    const localIcon = '/lunar/suzi-jay.svg';
+    const localIcon = '/lunar/imghub.svg';
     const url = userConfig?.siteIcon || resolveAssetUrl(localIcon);
-    const icons = [iconLink, appleIconLink, maskIconLink];
-    const setIcon = src => icons.forEach(link => { link.href = src; });
-    document.head.append(...icons);
+    const setIcon = src => {
+        iconLink.href = src;
+        maskIconLink.href = src;
+        maskIconLink.setAttribute('color', '#876325');
+        appleIconLink.href = userConfig?.siteIcon || '/lunar/imghub-180.png';
+    };
+    document.head.append(iconLink, appleIconLink, maskIconLink);
     if (userConfig?.siteIcon || url === localIcon) {
         setIcon(url);
         return;

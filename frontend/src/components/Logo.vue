@@ -72,7 +72,7 @@ export default {
       // 优先级：customSrc > 用户配置 > 默认图片
       return this.customSrc || 
              this.userConfig?.logoUrl || 
-             resolveAssetUrl('/lunar/suzi-jay.svg')
+             resolveAssetUrl('/lunar/imghub.svg')
     },
     logoHref() {
       // 只有启用 useConfigLink 时才使用用户配置的链接
