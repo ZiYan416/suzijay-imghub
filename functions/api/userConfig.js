@@ -13,6 +13,11 @@ export async function onRequest(context) {
     
     for (const config of userConfigList) {
         if (config.value !== undefined && config.value !== null && config.value !== '') {
+            // 自定义标题即使是数字或 JSON 关键字，也按原文显示。
+            if (config.type === 'text') {
+                if (typeof config.value === 'string') userConfig[config.id] = config.value.trim();
+                continue;
+            }
             // 将config解析为JSON对象，若解析失败则返回原始字符串
             try {
                 userConfig[config.id] = JSON.parse(config.value);

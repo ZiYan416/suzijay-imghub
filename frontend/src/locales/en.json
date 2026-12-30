@@ -1,5 +1,6 @@
 {
   "studio": {
+    "thumbnailSize": "Thumbnail size",
     "nav": "Main navigation",
     "upload": "Upload",
     "library": "Library",
@@ -11,10 +12,10 @@
     "auto": "Auto",
     "account": "Account",
     "access": "Upload access code",
-    "admin": "Admin",
-    "loginMode": "Sign-in method",
-    "signIn": "Upload workspace",
-    "administrator": "Admin sign in"
+    "switchToUpload": "Use an upload code",
+    "switchToAdmin": "Sign in as admin",
+    "signIn": "Upload sign-in",
+    "administrator": "Admin sign-in"
   },
   "fileFormat": {
     "clear": "Clear",
@@ -180,7 +181,7 @@
   },
   "uploadHistory": {
     "title": "History",
-    "totalRecords": "{count} records",
+    "totalRecords": "{count} record | {count} records",
     "switchView": "Switch View",
     "clearRecords": "Clear Records",
     "loading": "Loading...",
@@ -253,13 +254,13 @@
     "cardView": "Card View",
     "logout": "Logout",
     "rootDirectory": "Root",
-    "totalFiles": "{count} files",
+    "totalFiles": "{count} file | {count} files",
     "noMatchingFiles": "No matching files or folders found",
     "currentDirEmpty": "Current directory is empty",
     "adjustSearchHint": "Try adjusting search criteria or filters",
     "uploadHint": "Uploaded files will appear here",
     "loadMore": "Load More",
-    "totalPages": "{count} pages",
+    "totalPages": "{count} page | {count} pages",
     "jumpTo": "Go to",
     "preview": "Preview",
     "fileName": "File Name",
@@ -481,7 +482,7 @@
   },
   "batchTag": {
     "title": "Batch Tag Management",
-    "selectedFiles": "{count} files selected",
+    "selectedFiles": "{count} file selected | {count} files selected",
     "addTab": "Add",
     "removeTab": "Remove",
     "clearTab": "Clear",
@@ -570,6 +571,12 @@
       "bkInterval": "Background Interval",
       "bkOpacity": "Background Opacity",
       "urlPrefix": "Default URL Prefix",
+      "login": "Sign-in pages",
+      "loginTitle": "Upload sign-in title",
+      "adminLoginTitle": "Admin sign-in title",
+      "loginBkImg": "Upload sign-in image",
+      "adminLoginBkImg": "Admin sign-in image",
+      "showLoginSwitch": "Show sign-in switch",
       "client": "Client Settings",
       "announcement": "Announcement",
       "showDirectorySuggestions": "Directory Suggestions",
@@ -581,12 +588,10 @@
       "defaultCustomerCompress": "Default Compression",
       "defaultCompressBar": "Default Compress Threshold",
       "defaultCompressQuality": "Default Compress Target",
-      "loginBkImg": "Login Background",
       "uploadBkImg": "Upload Background",
       "footerLink": "Footer Portal Link",
       "disableFooter": "Hide Footer",
       "admin": "Admin Settings",
-      "adminLoginBkImg": "Login Background",
       "adminBkImg": "Admin Background",
       "assetCdn": "Frontend asset CDN",
       "assetCdnProvider": "CDN provider"
@@ -1074,7 +1079,7 @@
   },
   "publicBrowse": {
     "searchPlaceholder": "Search file name or #page",
-    "fileCount": "{count} files",
+    "fileCount": "{count} file | {count} files",
     "loading": "Loading...",
     "retry": "Retry",
     "creditText": "Gallery code contributed by LinJiang",
@@ -1152,6 +1157,19 @@
   "language": {
     "switchTo": "中/En",
     "switchLanguage": "Switch Language"
+  },
+  "accessPage": {
+    "notFound": {
+      "title": "Page not found",
+      "description": "Check the link or find the file again in your library."
+    },
+    "blocked": {
+      "title": "Image unavailable",
+      "description": "Access to this image is restricted. Ask the person who shared it to check the permissions."
+    },
+    "support": "Report an issue",
+    "empty": "No public files in this folder",
+    "gallery": "Public gallery"
   },
   "whitelist": {
     "title": "Whitelist Mode Enabled",

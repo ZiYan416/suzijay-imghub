@@ -31,7 +31,7 @@ npm --prefix frontend ci
 | [frontend-dist/](frontend-dist/) | Pages 使用的前端产物，由 `npm run build:ui` 生成 |
 | [test/](test/) | 后端回归、文件外链兼容和部署测试 |
 
-在同一仓库维护前后端。从 `main` 创建工作分支，验证后通过 PR 合入 `main`，由 Cloudflare Pages 发布。上游更新通过手动触发的 `Upstream Sync` 生成待审查分支，合并前需核对前端定制、旧链接与数据库兼容性。详见[维护指南](IMGHUB.md)。
+在同一仓库维护前后端。从 `main` 创建工作分支，验证后通过 PR 合入 `main`，由 Cloudflare Pages 发布。`Upstream Sync` 每天检查两个上游的配套正式版，也支持手动触发。检查通过后只创建审查分支，由维护者核对定制界面、旧链接与数据库兼容性，再开 PR 和合并。详见[维护指南](IMGHUB.md)。
 
 ## 来源与许可
 

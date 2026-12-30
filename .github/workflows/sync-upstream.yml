@@ -1,33 +1,110 @@
 name: Upstream Sync
 
 on:
+  schedule:
+    - cron: '17 21 * * *' # 05:17 Asia/Shanghai
   workflow_dispatch:
     inputs:
       reviewed_upstream_sha:
-        description: "通常留空。若因兼容性公告暂停，请审阅后填入该次上游的完整 SHA"
+        description: "通常留空。若因兼容性公告暂停，请审阅后填入该次后端的完整 SHA"
         required: false
         type: string
 
 permissions:
-  contents: write
+  contents: read
 
 concurrency:
   group: upstream-sync-${{ github.repository }}
   cancel-in-progress: false
 
 jobs:
-  prepare-review:
-    name: Prepare upstream review branch from main
+  candidate:
+    name: Compare stable releases and test the candidate
     if: github.event.repository.fork && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 30
+    outputs:
+      version: ${{ steps.plan.outputs.version }}
+      tree: ${{ steps.plan.outputs.tree }}
+      artifact_id: ${{ steps.upload.outputs.artifact-id }}
+    env:
+      WRANGLER_SEND_METRICS: 'false'
     steps:
       - uses: actions/checkout@v6
         with:
           ref: ${{ github.sha }}
           fetch-depth: 0
-
-      - name: Prepare a review branch without updating main
+          persist-credentials: false
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      - name: Prepare the two pinned sources in a read-only job
+        id: plan
+        shell: bash
         env:
+          GH_TOKEN: ${{ github.token }}
           REVIEWED_UPSTREAM_SHA: ${{ inputs.reviewed_upstream_sha }}
-        run: node .github/workflows/scripts/prepare-upstream.mjs
+        run: |
+          backend=$(gh api repos/MarSeventh/CloudFlare-ImgBed/releases/latest --jq '.tag_name')
+          frontend=$(gh api repos/MarSeventh/Sanyue-ImgHub/releases/latest --jq '.tag_name')
+          BACKEND_RELEASE="$backend" FRONTEND_RELEASE="$frontend" node .github/workflows/scripts/prepare-upstream.mjs
+
+      # A push made with GITHUB_TOKEN does not start another push workflow.
+      - name: Build UI and run regressions before publishing any branch
+        if: steps.plan.outputs.tree
+        shell: bash
+        run: |
+          npm --prefix frontend ci
+          npm run test:ui
+          npm run build:ui
+          npm ci
+          npm test
+          node --test test/maintenance/*.test.mjs
+          npm run test:registry
+          npm run test:server
+          npm run test:edgeone
+          CF_PAGES=1 node deploy/profiles/postinstall.mjs
+          npx --no-install wrangler pages functions build functions --outdir data/ci-pages-build
+          test -z "$(find data/ci-pages-build -name '*.sql' -print -quit)"
+          node test/smoke/pages.mjs data/ci-pages-build/index.js
+          git diff --exit-code -- . ':(exclude)frontend-dist'
+      - uses: actions/upload-artifact@v7
+        id: upload
+        if: steps.plan.outputs.tree
+        with:
+          name: tested-ui-${{ github.run_id }}-${{ github.run_attempt }}
+          path: frontend-dist/
+          retention-days: 3
+          if-no-files-found: error
+          include-hidden-files: false
+
+  publish:
+    name: Publish one review branch, never main
+    needs: candidate
+    if: needs.candidate.outputs.tree && needs.candidate.outputs.artifact_id && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      - uses: actions/download-artifact@v8
+        with:
+          artifact-ids: ${{ needs.candidate.outputs.artifact_id }}
+          path: ${{ runner.temp }}/tested-ui
+      # Only the script from the original main checkout runs with write permission.
+      - name: Recreate the exact tested tree and publish the comparison link
+        env:
+          BACKEND_RELEASE: ${{ needs.candidate.outputs.version }}
+          FRONTEND_RELEASE: ${{ needs.candidate.outputs.version }}
+          TESTED_TREE: ${{ needs.candidate.outputs.tree }}
+          REVIEWED_UPSTREAM_SHA: ${{ inputs.reviewed_upstream_sha }}
+        run: node .github/workflows/scripts/prepare-upstream.mjs --publish

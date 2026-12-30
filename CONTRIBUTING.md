@@ -30,6 +30,6 @@
 
 ## 与上游协作
 
-手动触发 `Upstream Sync` 后，检查生成的待审查分支。后端上游 [CloudFlare-ImgBed](https://github.com/MarSeventh/CloudFlare-ImgBed) 的默认分支是 `main`，前端上游 [Sanyue-ImgHub](https://github.com/MarSeventh/Sanyue-ImgHub) 的默认分支是 `master`。更新后端时应另行比对匹配版本的前端源码，保留定制并重新构建，再按[维护指南](IMGHUB.md)验证和提交 PR。
+[Upstream Sync](.github/workflows/sync-upstream.yml) 每日或手动检查 [CloudFlare-ImgBed](https://github.com/MarSeventh/CloudFlare-ImgBed) 和 [Sanyue-ImgHub](https://github.com/MarSeventh/Sanyue-ImgHub) 的配套正式版。检查通过后，请从摘要打开 PR 创建链接，审阅迁移文件、前端增量和构建结果。合并时保留两个父提交，供下一次升级核对基线。出现冲突时按[维护指南](IMGHUB.md#上游升级)处理。
 
 若要把通用修复贡献给原项目，请按[上游贡献指南](https://github.com/MarSeventh/CloudFlare-ImgBed/blob/main/CONTRIBUTING.md)选择仓库和目标分支。保留[后端 MIT 许可](LICENSE)、[前端 MIT 许可](frontend/LICENSE)及素材署名。

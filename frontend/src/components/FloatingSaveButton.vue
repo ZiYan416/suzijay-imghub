@@ -1,23 +1,29 @@
 <template>
-    <transition name="fade-up">
-        <div 
-            v-show="visible"
-            class="floating-save-btn" 
-            :class="{ 'is-loading': loading }"
-            @click="handleClick"
-        >
-            <span v-if="dirty" class="unsaved-dot" role="img" :aria-label="$t('floatingSave.unsaved')" />
-            <font-awesome-icon v-if="loading" icon="spinner" spin />
-            <font-awesome-icon v-else icon="save" />
-            <span class="save-text">{{ loading ? $t('floatingSave.saving') : $t('floatingSave.save') }}</span>
-        </div>
-    </transition>
+    <Teleport :disabled="!settingsToolbar" to="#settings-save" defer>
+        <transition name="fade-up">
+            <button
+                v-show="settingsToolbar ? show : visible"
+                type="button"
+                class="floating-save-btn"
+                :class="{ 'is-loading': loading, 'in-toolbar': settingsToolbar }"
+                :aria-label="loading ? $t('floatingSave.saving') : $t('floatingSave.save')"
+                :disabled="loading"
+                @click="handleClick"
+            >
+                <span v-if="dirty" class="unsaved-dot" role="img" :aria-label="$t('floatingSave.unsaved')" />
+                <font-awesome-icon v-if="loading" icon="spinner" spin />
+                <font-awesome-icon v-else icon="save" />
+                <span class="save-text">{{ loading ? $t('floatingSave.saving') : $t('floatingSave.save') }}</span>
+            </button>
+        </transition>
+    </Teleport>
 </template>
 
 <script>
 export default {
     name: 'FloatingSaveButton',
     emits: ['click'],
+    inject: { settingsToolbar: { default: false } },
     props: {
         dirty: {
             type: Boolean,
@@ -42,6 +48,7 @@ export default {
         show: {
             immediate: true,
             handler(val) {
+                if (this.settingsToolbar) return;
                 clearTimeout(this.visibilityTimer);
                 if (val) {
                     // 延迟显示，等待 Element Plus 加载遮罩淡出动画完成
@@ -69,6 +76,8 @@ export default {
 
 <style scoped>
 .floating-save-btn {
+    border: none;
+    font-family: inherit;
     position: fixed;
     right: var(--floating-btn-right, 24px);
     bottom: var(--floating-btn-bottom, 24px);
@@ -170,4 +179,19 @@ export default {
         font-size: 16px;
     }
 }
+.floating-save-btn.in-toolbar {
+    position: relative;
+    inset: auto;
+    height: 40px;
+    width: auto;
+    padding: 0 16px;
+    border-radius: 13px;
+    font-size: 14px;
+    color: var(--sj-on-accent);
+    background: var(--sj-accent);
+    white-space: nowrap;
+}
+.in-toolbar .save-text { display: inline; }
+.in-toolbar svg:not(.fa-spinner) { display: none; }
+.in-toolbar:hover { filter: brightness(.94); }
 </style>

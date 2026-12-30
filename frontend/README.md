@@ -13,6 +13,13 @@
 
 开发代理默认将 `/api` 和 `/file` 请求转到 `http://127.0.0.1:8080`。如需调整本地后端端口，在 `frontend/.env.development.local` 中设置 `VUE_APP_BACKEND_URL`。代理规则见 [vue.config.js](vue.config.js)。
 
+## 工作台
+
+- 桌面使用单色站标和侧栏。平板收起文字标签，手机使用底部导航。浅色与深色的共用色值在 [studio.css](src/styles/studio.css)，导航在 [StudioNav.vue](src/components/StudioNav.vue)。
+- 素材库可用 Ctrl / ⌘ + K 搜索。桌面网格支持调节缩略图大小。图片获得焦点后按 Enter 或空格打开，左右键切换，上下键缩放，Esc 关闭。预览底部列出相邻图片。
+- 设置分类、搜索和保存可在同一工具栏操作。公开浏览按服务端权限显示目录和文件。404、白名单与限制访问共用 [StatusPage.vue](src/views/StatusPage.vue)。
+- 版式和操作参考 Apple 的[工具栏](https://developer.apple.com/design/human-interface-guidelines/toolbars)、[材质](https://developer.apple.com/design/human-interface-guidelines/materials)与[辅助功能](https://developer.apple.com/design/human-interface-guidelines/accessibility)指南。保持 Lunar 的衬线标题、暖色和月面登录页。
+
 ## 修改和验证
 
 - 组件和页面位于 [src/](src/)，文案位于 [src/locales/](src/locales/)，Lunar 素材位于 [public/lunar/](public/lunar/)。

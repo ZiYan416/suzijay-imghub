@@ -3,6 +3,7 @@ const AutoImport = require('unplugin-auto-import/webpack').default
 const Components = require('unplugin-vue-components/webpack').default
 const { ElementPlusResolver } = require('unplugin-vue-components/resolvers');
 const CompressionPlugin = require("compression-webpack-plugin")
+const { Template } = require('webpack')
 const path = require('path');
 
 module.exports = defineConfig({
@@ -13,6 +14,12 @@ module.exports = defineConfig({
       // Vue CLI disables this for legacy bundles. Our single modern build needs
       // identical filenames for byte-identical assets on Windows and Linux.
       config.optimization.set('realContentHash', true);
+      // Terser sees path-dependent chunk hashes before Webpack replaces them.
+      // Fixed names keep those temporary hashes out of the final bundle bytes.
+      config.optimization.minimizer('terser').tap(([options]) => {
+        options.terserOptions.mangle.nth_identifier = { get: Template.numberToIdentifier };
+        return [options];
+      });
       // Keep each lazy route's styles in its own order. Share the JavaScript between routes.
       const { cacheGroups } = config.optimization.get('splitChunks');
       cacheGroups.default = { type: /^javascript/, minChunks: 2, priority: -20, reuseExistingChunk: true };

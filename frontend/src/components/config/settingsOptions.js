@@ -31,14 +31,18 @@ export const pageSettingGroups = {
         { id: 'assetCdn', type: 'boolean', aliases: '资源加速 CDN加速 jsdelivr' },
         { id: 'assetCdnProvider', parent: 'assetCdn' }
     ),
+    login: pageFields(
+        'loginTitle', 'adminLoginTitle', 'loginBkImg', 'adminLoginBkImg',
+        { id: 'showLoginSwitch', type: 'boolean', aliases: '登录切换 切换入口 login switch' }
+    ),
     client: pageFields(
         { id: 'announcement', type: 'textarea' }, { id: 'showDirectorySuggestions', type: 'boolean' },
         'defaultUploadChannel', 'defaultChannelName', 'defaultUploadFolder', 'defaultUploadNameType',
         { id: 'defaultConvertToWebp', type: 'boolean' }, { id: 'defaultCustomerCompress', type: 'boolean' },
-        'defaultCompressBar', 'defaultCompressQuality', 'loginBkImg', 'uploadBkImg', 'footerLink',
+        'defaultCompressBar', 'defaultCompressQuality', 'uploadBkImg', 'footerLink',
         { id: 'disableFooter', type: 'boolean' }
     ),
-    admin: pageFields('adminLoginBkImg', 'adminBkImg')
+    admin: pageFields('adminBkImg')
 };
 
 export const imageFeatures = [

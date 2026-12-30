@@ -52,6 +52,8 @@ function sessionGuard(admin) {
 const adminAuthGuard = sessionGuard(true)
 const userAuthGuard = sessionGuard(false)
 
+const statusPage = () => import('../views/StatusPage.vue')
+
 const routes = [
   {
     path: '/',
@@ -90,12 +92,14 @@ const routes = [
   {
     path: '/blockimg',
     name: 'blockimg',
-    component: () => import('../views/BlockImage.vue'),
+    component: statusPage,
+    props: { kind: 'blocked' },
   },
   {
     path: '/whiteliston',
     name: 'whiteliston',
-    component: () => import('../views/WhiteListOn.vue'),
+    component: statusPage,
+    props: { kind: 'whitelist' },
   },
   {
     path: '/browse/:dir*',
@@ -105,7 +109,8 @@ const routes = [
   {
     path: '/:pathMatch(.*)*',
     name: 'notFound',
-    component: () => import('../views/NotFound.vue'),
+    component: statusPage,
+    props: { kind: 'notFound' },
   },
 ]
 

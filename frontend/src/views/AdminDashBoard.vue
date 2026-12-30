@@ -155,11 +155,11 @@
                     </template>
                 </el-dropdown>
                 <!-- 移动端目录按钮 -->
-                <div class="mobile-directory-trigger" @click="showMobileDirectoryDrawer = true">
+                <button type="button" class="mobile-directory-trigger" @click="showMobileDirectoryDrawer = true">
                     <font-awesome-icon icon="folder-open" class="mobile-directory-icon"/>
                     <span class="mobile-directory-path">{{ currentPath && currentPath.split('/').filter(Boolean).length > 0 ? currentPath.split('/').filter(Boolean).pop() : $t('dashboard.rootDirectory') }}</span>
                     <font-awesome-icon icon="chevron-down" class="mobile-directory-arrow"/>
-                </div>
+                </button>
                 <!-- 桌面端面包屑 -->
                 <div class="breadcrumb desktop-only">
                     <el-breadcrumb separator="/">
@@ -177,6 +177,12 @@
                         </el-breadcrumb-item>
                     </el-breadcrumb>
                 </div>
+                <label v-if="viewMode === 'card'" class="thumbnail-scale" :title="$t('studio.thumbnailSize')">
+                    <el-icon><Minus /></el-icon>
+                    <input v-model.number="thumbnailSize" type="range" min="174" max="318" step="12"
+                        :aria-label="$t('studio.thumbnailSize')" />
+                    <el-icon><Plus /></el-icon>
+                </label>
                 <span class="stats-badge" :title="$t('dashboard.totalFiles', { count: $data.Number })">
                     <font-awesome-icon icon="database" class="stats-badge-icon"/>
                     {{ Number }}
@@ -187,6 +193,7 @@
             <div
                 v-if="viewMode === 'card'"
                 class="content"
+                :style="{ '--thumbnail': thumbnailSize + 'px' }"
                 :class="{ 'is-drag-selecting': isDragging }"
                 ref="cardContainerRef"
                 @touchstart.passive="handleFileTouchStart"
@@ -592,6 +599,7 @@ data() {
         showTagDialog: false, // 标签管理对话框
         showBatchTagDialog: false, // 批量标签管理对话框
         currentTagFile: '', // 当前标签管理的文件
+        thumbnailSize: 198,
         viewMode: 'card', // 视图模式：card 或 list
         showMobileActionModal: false, // 移动端操作模态框
         mobileActionFile: null, // 当前移动端操作的文件
@@ -2138,7 +2146,6 @@ beforeUnmount() {
     background: var(--admin-container-bg-color);
     color: var(--admin-container-color);
     margin: 0;
-    padding: 0;
 }
 
 /* 确保el-container和el-main不裁剪内容 */
@@ -2175,8 +2182,31 @@ beforeUnmount() {
     border-block: 1px solid var(--sj-line);
 }
 
+.thumbnail-scale {
+    margin-left: auto;
+    display: flex;
+    flex: none;
+    align-items: center;
+    gap: 4px;
+    color: var(--sj-muted);
+    font-size: 14px;
+}
+.thumbnail-scale input {
+    width: clamp(82px, 8vw, 135px);
+    accent-color: var(--sj-accent);
+    height: 28px;
+    cursor: ew-resize;
+    margin: 0;
+}
+.thumbnail-scale + .stats-badge { margin-left: 4px; }
+@media (max-width: 980px) {
+    .thumbnail-scale { display: none; }
+    .thumbnail-scale + .stats-badge { margin-left: auto; }
+}
+
 .breadcrumb-view-toggle {
-    flex: 0 0 64px;
+    flex: 0 0 78px;
+    --segment-height: 36px;
     --segment-padding: 0;
 }
 
@@ -2195,8 +2225,8 @@ beforeUnmount() {
 }
 
 .breadcrumb-sort-button {
-    width: 44px;
-    height: 32px;
+    width: 46px;
+    height: 36px;
     box-sizing: border-box;
     display: inline-flex;
     align-items: center;
@@ -2249,16 +2279,16 @@ beforeUnmount() {
         margin-bottom: 12px;
     }
     .breadcrumb-view-toggle {
-        flex-basis: 56px;
-        --segment-height: 28px;
+        flex-basis: 72px;
+        --segment-height: 36px;
     }
     .breadcrumb-view-icon {
         width: 12px;
         height: 12px;
     }
     .breadcrumb-sort-button {
-        width: 40px;
-        height: 28px;
+        width: 42px;
+        height: 36px;
         border-radius: 8px;
     }
     .breadcrumb-sort-icon {
@@ -2376,7 +2406,7 @@ beforeUnmount() {
 
 .content {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(min(100%, 198px), 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, var(--thumbnail)), 1fr));
     gap: 16px;
     align-content: start;
 }
@@ -2459,7 +2489,7 @@ beforeUnmount() {
     min-width: 0;
     height: auto;
     aspect-ratio: 1.12;
-    border-radius: 13px;
+    border-radius: 16px;
     backdrop-filter: none;
     -webkit-backdrop-filter: none;
 }
@@ -2476,7 +2506,7 @@ beforeUnmount() {
 /* 移动端卡片视图 */
 @media (max-width: 768px) {
     .content {
-        grid-template-columns: repeat(2, minmax(0, 1fr));
+        grid-template-columns: repeat(auto-fill, minmax(min(44%, 165px), 1fr));
         gap: 8px;
         margin-top: 0;
         align-content: start;
@@ -2527,7 +2557,12 @@ beforeUnmount() {
 }
 
 .breadcrumb {
-    height: 32px;
+    height: 36px;
+    flex: 0 1 auto;
+    max-width: 100%;
+    min-width: 0;
+    overflow-x: auto;
+    scrollbar-width: thin;
     box-sizing: border-box;
     display: flex;
     align-items: center;
@@ -2583,7 +2618,7 @@ beforeUnmount() {
     align-items: center;
     flex: 1 1 auto;
     min-width: 0;
-    height: 28px;
+    height: 36px;
     box-sizing: border-box;
     gap: 6px;
     padding: 0 10px;
@@ -2634,7 +2669,13 @@ beforeUnmount() {
 
 /* 桌面端显示面包屑，隐藏移动端触发器 */
 .desktop-only {
-    display: block;
+    display: flex;
+}
+.breadcrumb :deep(.el-breadcrumb) {
+    display: flex;
+    flex: none;
+    align-items: center;
+    white-space: nowrap;
 }
 
 @media (max-width: 768px) {
@@ -2647,11 +2688,17 @@ beforeUnmount() {
     }
     
     .breadcrumb-container {
-        padding: 0;
+        border-top: 0;
+        padding: 0 0 12px;
         margin-left: 0;
         width: 100%;
         box-sizing: border-box;
     }
+}
+
+@media (max-width: 380px) {
+    .breadcrumb-container { gap: 5px; }
+    .stats-badge { display: none; }
 }
 
 .sort-dropdown-menu {

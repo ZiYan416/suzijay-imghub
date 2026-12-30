@@ -1,50 +1,43 @@
 <template>
     <div class="login-page viewport-page">
-        <div class="horizon" aria-hidden="true">
-            <img src="/lunar/dawn.webp" alt="" width="1440" height="900" fetchpriority="high" />
-        </div>
-        <StudioNav guest />
-        <main class="access-panel">
-            <h1 v-if="siteTitle && siteTitle !== 'SuziJay ImgHub'" class="custom-title">{{ siteTitle }}</h1>
-            <h1 v-else>SuziJay <span>ImgHub</span></h1>
-            <form class="login-form" :aria-label="title" @submit.prevent="handleSubmit">
-                <div class="modes" role="group" :aria-label="$t('studio.loginMode')" :class="{ admin: isAdmin }">
-                    <button type="button" :aria-pressed="!isAdmin" :disabled="loading" @click="$emit('switch-mode', false)">
-                        <el-icon><Upload /></el-icon>{{ $t('studio.upload') }}
-                    </button>
-                    <button type="button" :aria-pressed="isAdmin" :disabled="loading" @click="$emit('switch-mode', true)">
-                        <el-icon><Grid /></el-icon>{{ $t('studio.admin') }}
-                    </button>
-                </div>
-                <div :key="isAdmin" class="credentials">
-                    <div v-for="field in fields" :key="field.key" class="input-container">
-                        <label :for="field.key">{{ field.label }}</label>
-                        <el-input :id="field.key" v-model="formData[field.key]" :name="isAdmin ? field.key : 'authCode'"
-                            :placeholder="field.placeholder" :type="field.type || 'text'"
-                            :show-password="field.showPassword" :disabled="loading"
-                            :autocomplete="field.autocomplete"
-                            :enterkeyhint="field.type === 'password' ? 'go' : 'next'" required>
-                            <template v-if="field.icon" #prefix>
-                                <el-icon><component :is="field.icon" /></el-icon>
-                            </template>
-                        </el-input>
+        <main class="login-panel" :class="{ 'form-only': settings.wallpaperEnabled === false }">
+            <LoginArtwork v-if="settings.wallpaperEnabled !== false" :key="isAdmin"
+                :source="isAdmin ? settings.adminLoginBkImg : settings.loginBkImg"
+                :interval="settings.bkInterval" :opacity="settings.bkOpacity" />
+            <div class="access-panel">
+                <StudioNav guest show-title />
+                <form class="login-form" aria-labelledby="login-title" @submit.prevent="handleSubmit">
+                    <h1 id="login-title" ref="heading" tabindex="-1">{{ loginTitle }}</h1>
+                    <div :key="isAdmin" class="credentials">
+                        <div v-for="field in fields" :key="field.key" class="input-container">
+                            <label :for="field.key">{{ field.label }}</label>
+                            <el-input :id="field.key" v-model="formData[field.key]" :name="isAdmin ? field.key : 'authCode'"
+                                :placeholder="field.placeholder" :type="field.type || 'text'"
+                                :show-password="field.showPassword" :disabled="loading"
+                                :autocomplete="field.autocomplete"
+                                :enterkeyhint="field.type === 'password' ? 'go' : 'next'" required />
+                        </div>
+                        <el-button type="primary" native-type="submit" class="submit" :loading="loading" :disabled="loading">
+                            {{ submitText || $t('login.submit') }}
+                        </el-button>
                     </div>
-                    <el-button type="primary" native-type="submit" class="submit" :loading="loading" :disabled="loading">
-                        {{ submitText || $t('login.submit') }}
-                        <el-icon v-if="!loading"><Right /></el-icon>
-                    </el-button>
-                </div>
-            </form>
+                    <button v-if="settings.showLoginSwitch !== false" class="switch-mode" type="button" :disabled="loading" @click="$emit('switch-mode', !isAdmin)">
+                        {{ $t(isAdmin ? 'studio.switchToUpload' : 'studio.switchToAdmin') }}
+                        <el-icon aria-hidden="true"><Right /></el-icon>
+                    </button>
+                </form>
+            </div>
         </main>
     </div>
 </template>
 
 <script>
+import LoginArtwork from '@/components/LoginArtwork.vue'
 import StudioNav from '@/components/StudioNav.vue'
 
 export default {
     name: 'BaseLogin',
-    components: { StudioNav },
+    components: { LoginArtwork, StudioNav },
     props: {
         title: { type: String, required: true },
         fields: { type: Array, required: true },
@@ -57,13 +50,18 @@ export default {
         return { formData: {} }
     },
     computed: {
-        siteTitle() {
-            return this.$store.getters.userConfig?.siteTitle
+        settings() {
+            return this.$store.getters.userConfig || {}
+        },
+        loginTitle() {
+            const customTitle = this.isAdmin ? this.settings.adminLoginTitle : this.settings.loginTitle
+            return customTitle || this.title
         },
     },
     watch: {
         isAdmin() {
             this.formData = {}
+            this.$nextTick(() => this.$refs.heading.focus({ preventScroll: true }))
         },
     },
     methods: {
@@ -87,196 +85,160 @@ export default {
     font-family: "LXGW WenKai", "Kaiti SC", KaiTi, var(--sj-serif);
 }
 .login-page {
-    --sky: #050403;
-    --ivory: #f9f1e2;
-    --champagne: #edce9c;
-    --sj-focus: var(--champagne);
-    --el-color-primary: var(--champagne);
-    --sun-height: 63%;
-    position: relative;
-    isolation: isolate;
+    --ivory: var(--sj-text);
+    --edge: clamp(16px, 4vw, 48px);
     display: grid;
-    grid-template-rows: auto 1fr;
-    background: var(--sky);
-    color: var(--ivory);
-}
-html.dark .login-page {
-    --champagne: #d7b57d;
-    --ivory: #eee6d9;
-}
-.horizon, .horizon::after {
-    position: absolute;
-    inset: 0;
-    pointer-events: none;
-}
-.horizon {
-    overflow: hidden;
-    z-index: -1;
-}
-/* Keep the sun (37.7%, 59.5% in the still) in view on both wide and portrait screens. */
-.horizon img {
-    position: absolute;
-    top: var(--sun-height);
-    left: 37.7%;
-    width: max(101%, var(--stable-height) * 1.5);
-    max-width: none;
-    height: auto;
-    transform: translate(-37.7%, -59.5%);
-    transform-origin: 37.7% 59.5%;
-    mask-image: linear-gradient(transparent, #000 17%);
-    animation: lunar-drift 38s ease-in-out infinite alternate;
-}
-.horizon::after {
-    content: "";
-    background: linear-gradient(90deg, transparent 40%, rgb(5 4 3 / 65%) 74%, rgb(5 4 3 / 50%)),
-                linear-gradient(transparent 66%, rgb(5 4 3 / 34%));
-}
-html.dark .horizon { opacity: .76; }
-.access-panel {
-    box-sizing: border-box;
-    width: min(82%, 1440px);
-    margin: 0 auto;
-    padding: max(28px, calc(var(--stable-height) * .43 - 195px)) 0 44px;
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) clamp(316px, 28vw, 380px);
-    gap: 6vw;
-    align-items: start;
+    grid-template-columns: minmax(0, 1fr);
+    place-items: center;
+    padding: max(var(--edge), env(safe-area-inset-top)) max(var(--edge), env(safe-area-inset-right))
+        max(var(--edge), env(safe-area-inset-bottom)) max(var(--edge), env(safe-area-inset-left));
+    background: radial-gradient(ellipse at 30% 70%, color-mix(in srgb, var(--sj-accent-soft) 64%, transparent), transparent 66%),
+        var(--sj-bg);
+    color: var(--sj-text);
     text-align: left;
 }
-h1 {
-    margin: 62px 0 0;
-    font-size: min(6vw, 108px);
-    font-weight: 400;
-    line-height: 1.18;
-    letter-spacing: -.028em;
-    text-wrap: balance;
+.login-panel {
+    width: min(100%, 936px);
+    display: grid;
+    grid-template-columns: 48% minmax(0, 1fr);
+    background: var(--sj-surface);
+    border-radius: 24px;
+    box-shadow: 0 0 0 1px color-mix(in srgb, var(--sj-line) 70%, transparent),
+        0 4px 14px #34271208, 0 24px 64px -20px #34271233;
+    overflow: hidden;
 }
-h1 span { color: var(--champagne); }
-.custom-title {
-    overflow-wrap: anywhere;
+.login-panel.form-only {
+    width: min(100%, 488px);
+    grid-template-columns: minmax(0, 1fr);
 }
-.login-form {
+.access-panel {
     min-width: 0;
-    color-scheme: dark;
-    animation: arrive .55s ease-out;
+    padding: 36px clamp(32px, 5.4vw, 60px) 32px;
 }
-.modes {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    position: relative;
-    border-bottom: 1px solid rgb(249 241 226 / 23%);
-}
-.modes::after {
-    content: "";
-    position: absolute;
-    bottom: -1px;
-    width: 50%;
-    height: 2px;
-    background: var(--champagne);
-    transition: transform .25s ease;
-}
-.modes.admin::after { transform: translateX(100%); }
-.modes button {
-    display: flex;
-    justify-content: center;
-    align-items: center;
-    gap: 9px;
-    min-height: 52px;
+.login-page .guest-nav { height: auto; }
+.login-page :deep(.studio-inner) {
+    width: 100%;
     padding: 0;
-    border: 0;
-    background: none;
-    color: #c3bbaf;
-    cursor: pointer;
-    font-size: 17px;
-    transition: color .2s;
+    gap: 10px;
 }
-.modes button[aria-pressed="true"] { color: var(--champagne); font-weight: 600; }
-.modes button:hover { color: var(--ivory); }
-.modes button:disabled { cursor: wait; }
-.credentials {
-    margin-top: 32px;
-    display: grid;
-    gap: 20px;
-    animation: arrive .23s ease-out;
+.login-page :deep(.wordmark) {
+    padding: 0;
+    gap: 9px;
+    font-family: inherit;
+    font-size: 20px;
+    font-weight: 500;
+    letter-spacing: -.025em;
 }
-.input-container label { display: block; margin-bottom: 10px; font-size: 15px; line-height: 1.4; }
+.login-page :deep(.wordmark img) { width: 30px; height: 30px; }
+.login-page :deep(.studio-mark) { filter: brightness(0); }
+html.dark .login-page :deep(.studio-mark) { filter: brightness(0) invert(1); }
+.login-form { margin-top: 36px; }
+h1 {
+    margin: 0 0 26px;
+    font-size: 35px;
+    line-height: 1.25;
+    overflow-wrap: anywhere;
+    letter-spacing: -.025em;
+    font-weight: 500;
+    outline: none;
+}
+.credentials { display: grid; gap: 18px; }
+.input-container label {
+    display: block;
+    margin-bottom: 8px;
+    font-size: 16px;
+    line-height: 1.4;
+}
 .input-container :deep(.el-input) {
-    --el-input-text-color: var(--ivory);
-    --el-input-placeholder-color: #b7afa2;
-    --el-input-icon-color: #c9c1b4;
-    --el-text-color-placeholder: #c9c1b4;
-    --el-input-bg-color: rgb(29 25 20 / 72%);
-    --el-input-border-color: rgb(249 241 226 / 28%);
-    --el-input-hover-border-color: rgb(249 241 226 / 55%);
-    --el-input-focus-border-color: var(--champagne);
-    --el-input-border-radius: 9px;
+    --el-input-text-color: var(--sj-text);
+    --el-input-placeholder-color: var(--sj-muted);
+    --el-input-icon-color: var(--sj-muted);
+    --el-input-bg-color: var(--sj-surface);
+    --el-input-border-color: var(--sj-line);
+    --el-input-hover-border-color: var(--sj-muted);
+    --el-input-focus-border-color: var(--sj-focus);
+    --el-input-border-radius: 12px;
     font-size: 16px;
 }
-.input-container :deep(.el-input__wrapper) {
-    min-height: 50px;
-    padding: 0 16px;
-}
+.input-container :deep(.el-input__wrapper) { min-height: 48px; padding: 0 15px; }
 .input-container :deep(.el-input__inner) { font-size: 16px; }
-.input-container :deep(.el-input__password:hover) { color: var(--champagne); }
+.input-container :deep(.el-input__password:hover) { color: var(--sj-accent); }
 .login-form .submit {
     margin: 8px 0 0;
     width: 100%;
-    height: 50px;
-    font-size: 16px;
+    height: 48px;
+    font-size: 17px;
     font-weight: 600;
-    border-radius: 9px;
-    color: #251b0f;
-    background: var(--champagne);
     border: none;
-    transition: background-color .2s;
+    border-radius: 12px;
+    background: var(--sj-text);
+    color: var(--sj-bg);
+    transition: background-color .16s, color .16s;
 }
-.login-form .submit:hover:not(:disabled) { background: #f7dfb6; }
-.submit :deep(.el-icon) { margin-left: 10px; }
-@keyframes lunar-drift {
-    to { transform: translate(-37.7%, -59.5%) scale(1.045); }
+.login-form .submit:hover:not(:disabled) {
+    background: var(--sj-accent);
+    color: var(--sj-on-accent);
 }
-@keyframes arrive {
-    from { opacity: 0; transform: translateY(8px); }
+.login-form .submit:disabled { opacity: .7; }
+.switch-mode {
+    margin: 14px auto 0;
+    padding: 0 8px;
+    min-height: 44px;
+    border: none;
+    background: none;
+    color: var(--sj-accent);
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    font-size: 15px;
 }
-@media (min-width: 560px) and (max-width: 990px) and (orientation: landscape) {
-    .access-panel {
-        width: 90%;
-        grid-template-columns: minmax(0, 1fr) clamp(252px, 38vw, 316px);
-        gap: 5vw;
-    }
-    h1 { font-size: 5.35vw; margin-top: 52px; }
+.switch-mode:hover:not(:disabled) { text-decoration: underline; text-underline-offset: 4px; }
+.switch-mode:disabled { cursor: wait; }
+@media (max-width: 940px) {
+    .login-panel:not(.form-only) { grid-template-columns: minmax(0, 1fr) min(56%, 440px); }
+    .access-panel { padding: 30px 36px 26px; }
+    .login-form { margin-top: 28px; }
 }
-@media (max-width: 900px) and (orientation: portrait), (max-width: 559px) {
-    .login-page { --sun-height: max(74%, min(81%, 566px)); }
-    .horizon img { left: 50%; width: max(133%, var(--stable-height) * 1.1); }
-    .horizon::after {
-        background: linear-gradient(rgb(5 4 3 / 12%), rgb(5 4 3 / 55%) 50%, transparent 73%, rgb(5 4 3 / 18%));
-    }
-    .access-panel {
-        width: min(86%, 390px);
+@media (max-width: 720px) and (min-height: 476px), (max-width: 580px) {
+    .login-page { --edge: clamp(12px, 4vw, 24px); }
+    .login-panel, .login-panel:not(.form-only) {
         grid-template-columns: minmax(0, 1fr);
-        align-content: start;
-        padding-top: clamp(12px, calc(var(--stable-height) * .26 - 154px), 118px);
-        gap: clamp(18px, 4vh, 42px);
+        width: min(100%, 460px);
+        border-radius: 20px;
     }
-    h1 { margin: 0; text-align: center; font-size: min(11.4vw, 52px); }
-    .credentials { margin-top: 22px; gap: 16px; }
-    .input-container label { margin-bottom: 8px; }
+    .login-panel :deep(.horizon) { height: clamp(112px, min(24svh, 100svh - 512px), 222px); }
+    .access-panel { padding: 20px clamp(20px, 6vw, 36px) 22px; }
+    .login-page :deep(.wordmark) { font-size: 18px; gap: 7px; }
+    .login-page :deep(.wordmark img) { width: 27px; height: 27px; }
+    .login-form { margin-top: 22px; }
+    h1 { margin-bottom: 21px; font-size: 31px; }
+    .credentials { gap: 16px; }
     .login-form .submit { margin-top: 4px; }
+    .switch-mode { margin-top: 8px; }
 }
-@media (max-height: 700px) {
-    .access-panel { padding-block: 8px 24px; }
-    .credentials { margin-top: 12px; gap: 10px; }
+@media (max-height: 680px) {
+    .login-page { --edge: 12px; }
+    .access-panel { padding-block: 14px 16px; }
+    .login-form { margin-top: 14px; }
+    h1 { font-size: 29px; margin-bottom: 16px; }
+    .credentials { gap: 13px; }
     .input-container label { margin-bottom: 5px; }
-    .login-form .submit { margin-top: 4px; height: 44px; }
     .input-container :deep(.el-input__wrapper) { min-height: 44px; }
-    .modes button { min-height: 44px; }
+    .login-form .submit { height: 46px; margin-top: 4px; }
+    .switch-mode { margin-top: 6px; }
 }
-@media (max-height: 420px) and (orientation: landscape) {
-    .login-page .guest-nav { height: 46px; }
-    .access-panel { padding-block: 0 10px; }
+@media (max-height: 475px) and (min-width: 581px) {
+    .login-page { --edge: 8px; }
+    .access-panel { padding: 8px 24px; }
+    .login-page :deep(.wordmark) { font-size: 17px; }
+    .login-form { margin-top: 6px; }
+    h1 { font-size: 25px; margin-bottom: 10px; }
+    .credentials { gap: 9px; }
+    .switch-mode { margin-top: 2px; }
 }
 @media (prefers-reduced-motion: reduce) {
-    .horizon img, .login-form, .credentials { animation: none; }
+    .login-form .submit { transition: none; }
 }
 </style>
