@@ -7,7 +7,7 @@
 | 线上入口 | [img.suzijay.com](https://img.suzijay.com)，保留 [img.lunalbl.com](https://img.lunalbl.com) 的历史外链 |
 | 生产部署 | Cloudflare Pages 项目 `cloudflare-imgbed`，GitHub `main` 自动发布。根目录执行 `npm install`，输出 `frontend-dist` |
 | 生产数据库 | D1 绑定 `img_d1`。保留原库和现有存储渠道。添加 `img_url` KV 会改变数据库选择顺序 |
-| 维护入口 | [回归检查](https://github.com/ZiYan416/suzijay-imghub/actions/workflows/regression.yml) · [手动检查上游](https://github.com/ZiYan416/suzijay-imghub/actions/workflows/sync-upstream.yml) |
+| 维护入口 | [回归检查](https://github.com/ZiYan416/suzijay-imghub/actions/workflows/regression.yml) · [正式版检查](https://github.com/ZiYan416/suzijay-imghub/actions/workflows/sync-upstream.yml) |
 
 本地目录名不影响部署。旧克隆可用 `git remote set-url origin https://github.com/ZiYan416/suzijay-imghub.git` 更新远端，再用 `git remote -v` 核对。GitHub 仓库、Pages 项目和 npm 包有各自的名称，保留上游的包名及版本检查地址。
 
@@ -68,12 +68,33 @@ node test/smoke/pages.mjs data/ci-pages-build/index.js
 
 上传认证码和管理密码分开维护。忘记上传密码时，用管理账号打开[安全设置](https://img.suzijay.com/systemConfig#security)，在「认证管理 → 用户端认证」中设置并确认新密码。不要勾选清除密码。改密会注销对应类型的会话。数据库中已设置的认证值优先于环境变量。全量认证重置会同时清除两套认证设置和会话，缺少回退凭据时可能开放匿名访问。
 
-## 手动升级上游
+## 上游升级
 
-1. 在 Actions 的 `Upstream Sync` 选择 `main`，首次运行留空 `reviewed_upstream_sha`。工作流只取官方后端 `main` 的一个确定提交，可能包含尚未发布的改动。查看任务摘要里的提交与兼容性公告。若被公告阻止，读完并确认影响后，用摘要里的完整 SHA 重跑。上游变动后需要重新审查。
-2. 有可合并变化时，工作流创建 `review/upstream-…` 审查分支并提供打开 PR 的链接。无变化时不推送。冲突或权限错误时，按任务摘要在干净的本地分支复现。不会推送到 `main` 或主动发布。任何分支推送都可能触发 Pages 预览，验证写操作前先确认预览没有绑定生产库和存储。
-3. 审查分支保留本项目的 `frontend/`、`frontend-dist/`、`.github/workflows/` 和定制说明。逐项查看后端、登录、数据库迁移、部署和工作流的上游差异。需要更新前端时，另从 Sanyue-ImgHub 的 `master` 核对匹配版本，合入所需源码、保留 Lunar 定制，再本地构建。更新下方两个来源提交。
-4. 由维护者向本仓库 `main` 打开 PR。先看回归和 Pages 检查，再审阅实际差异。升级分支应使用 **Create a merge commit** 保留上游提交关系。不要用 GitHub 的 Sync fork 直接覆盖生产分支。
+[Upstream Sync](https://github.com/ZiYan416/suzijay-imghub/actions/workflows/sync-upstream.yml) 每天北京时间 05:17 检查 [CloudFlare-ImgBed](https://github.com/MarSeventh/CloudFlare-ImgBed/releases) 与 [Sanyue-ImgHub](https://github.com/MarSeventh/Sanyue-ImgHub/releases) 的[最新正式版](https://docs.github.com/en/rest/releases/releases#get-the-latest-release)。也可以在 Actions 中选择 `main` 手动运行。两边的版本与完整提交记录在 [upstream.json](.github/upstream.json)。
+
+定时检查只在工作流合入默认分支且已启用后运行。GitHub 可能延迟任务，公开仓库长期无活动后也可能暂停定时运行。合入后先在 Actions 确认启用状态，再手动运行一次。详见 [GitHub 调度规则](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#schedule)。
+
+| 检查结果 | 接下来会发生什么 |
+| --- | --- |
+| 两个正式版不一致，或均与基线一致 | 摘要说明原因，等待下一次检查 |
+| 发现配套的新版本 | 列出两个版本的源码差异、迁移文件及需单独核对的定制路径，尝试合并并运行检查 |
+| 新的兼容性公告 | 先阅读摘要中的公告和迁移说明，确认可升级后手动填写本次后端完整 SHA 到 `reviewed_upstream_sha`。日常留空 |
+| 发生冲突、标签被改写、版本倒退、测试失败或主分支移动 | 停止发布审查分支。看摘要和失败步骤，检查版本、冲突文件和本地定制 |
+| 已有同版本的审查分支 | 保留分支上的人工修改，复用原来的 PR 入口 |
+| 全部通过 | 推送 `review/upstream-vX.Y.Z`。从任务摘要打开比较链接，由维护者创建 PR |
+
+### 自动合并的范围
+
+- 后端保留原提交关系。保留本仓库的工作流、维护测试和项目说明。后端分发包中的页面不会替换本地前端。
+- 前端提取从基线到新标签的增量，在 `frontend/` 下三方合并。保留 `.github`、`README.md` 和 `public/lunar`。其他本地定制与上游修改重叠时，Git 会报告冲突，需逐文件审阅。
+- 只读任务在 Node 24 下构建本地前端、运行前后端测试及 Pages、独立服务和 EdgeOne 检查。候选代码不会拿到推送权限。写入任务从初始提交重新合成候选源码，核对 Git 树 ID，再带上通过检查的前端产物，仅推送审查分支。工作流不申请 PR 写权限。
+- 用 [GITHUB_TOKEN 推送](https://docs.github.com/en/actions/how-tos/write-workflows/choose-when-workflows-run/trigger-a-workflow)不会自动触发另一轮普通 push 检查，所以推送前已做回归。维护者创建 PR 后再看完整的 Regression tests 和 Pages 结果。分支推送可能产生 Pages 预览，请先确认预览不绑定生产数据库和存储，再做写入验证。
+
+### 冲突处理与发布
+
+在独立、干净的克隆中从最新 `origin/main` 建立本地审查分支。按摘要核对两个正式标签的提交，后端用 `git merge --no-ff --no-commit` 合并，再按[脚本](.github/workflows/scripts/prepare-upstream.mjs)中的 `keep` 列表从 HEAD 保留定制路径。处理后端冲突后，再以 `git diff --binary --full-index` 导出两个前端标签的增量，使用 `git apply --3way --index --directory=frontend` 应用。核对跳过的工作流差异，更新两个基线提交并重建产物。不要将脚本中的冲突保护改成强制覆盖。
+
+发布前核对登录、上传、公开浏览、外链和数据库变化。确认可发布后，向本仓库 `main` 提交 PR，选择 **Create a merge commit** 保留后端上游历史。若 GitHub 拒绝包含工作流历史的推送，请由有权限的维护者在本地审查后提交，不扩大 Actions 权限。不要用 Sync fork 直接覆盖生产分支。
 
 ## 发布与回退
 
@@ -88,7 +109,7 @@ node test/smoke/pages.mjs data/ci-pages-build/index.js
 
 ## 源码和素材
 
-- 后端来自 [CloudFlare-ImgBed v2.8.3](https://github.com/MarSeventh/CloudFlare-ImgBed/tree/db23f0536608c3a071867fb5d4754d9a51856ba8)，保留根目录的 MIT 许可。
-- 前端基于 [Sanyue-ImgHub v2.8.3](https://github.com/MarSeventh/Sanyue-ImgHub/tree/096d3b20850abf1b35afd7a66b4b296de05f92e2)，保留 `frontend/LICENSE`。升级时先在隔离分支比对同版本前后端源码，再构建和验证。
-- `frontend/public/lunar/` 中的标记和月面图复用 Lunar 的 Moonprint 设计。月面日出来自 `proof-24.webp`，原始数据署名为 NASA SVS, Ernie Wright, LRO LROC and LOLA. SLDEM2015, LOLA and SELENE TC (Barker et al., 2016).
+- 后端来自 [CloudFlare-ImgBed](https://github.com/MarSeventh/CloudFlare-ImgBed)，前端基于 [Sanyue-ImgHub](https://github.com/MarSeventh/Sanyue-ImgHub)。两个正式版本的准确提交见 [upstream.json](.github/upstream.json)。保留根目录及 `frontend/` 下的两份 MIT 许可。
+- 图床标志延续 Lunar 的菱形轮廓和月弧，取景框内为升起的月亮。`frontend/public/lunar/` 中的月面图来自 Lunar 的 Moonprint 设计。月面日出来自 `proof-24.webp`，原始数据署名为 NASA SVS, Ernie Wright, LRO LROC and LOLA. SLDEM2015, LOLA and SELENE TC (Barker et al., 2016).
+- 图链错误响应继续使用 `frontend/public/static/media/` 下的 `404.png`、`BlockImg.png` 和 `WhiteListOn.png`。替换时保留路径和 PNG 格式，上传预览失败用 `frontend/src/assets/404.png`。
 - 登录页使用本地[霞鹜文楷 Regular v1.530](https://github.com/lxgw/LxgwWenKai/releases/tag/v1.530)，许可见 `frontend/public/lunar/OFL.txt`。`frontend/src/assets/fonts/LXGWWenKai-Login.woff2` 为网页子集，包含基础拉丁字符、中英文标点及 `login`、`studio`、`language`、`request` 的中英文文案。新增登录文案时需检查缺字。
