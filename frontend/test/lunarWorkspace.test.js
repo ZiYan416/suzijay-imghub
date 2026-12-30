@@ -20,6 +20,17 @@ afterEach(() => {
 });
 
 describe('Lunar workspace', () => {
+    it('uses singular and plural counts with the dashboard translation arguments', () => {
+        setLocale('en');
+        const total = (key, count) => i18n.global.t(key, { count });
+        expect(total('dashboard.totalPages', 1)).toBe('1 page');
+        expect(total('dashboard.totalPages', 2)).toBe('2 pages');
+        expect(total('dashboard.totalFiles', 0)).toBe('0 files');
+        expect(total('publicBrowse.fileCount', 1)).toBe('1 file');
+        expect(total('batchTag.selectedFiles', 1)).toBe('1 file selected');
+        expect(total('uploadHistory.totalRecords', 1)).toBe('1 record');
+    });
+
     it.each([
         ['notFound', 'accessPage.notFound'],
         ['blocked', 'accessPage.blocked'],
