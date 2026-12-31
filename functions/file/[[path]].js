@@ -44,6 +44,13 @@ export async function onRequest(context) {  // Contents of context object
         data, // arbitrary space for passing data between middlewares
     } = context;
 
+    // Globalping 只读别名。沿用原文件的访问控制、元数据和存储读取。
+    const url = new URL(request.url);
+    if (url.hostname === 'img.suzijay.com' && url.pathname === '/file/globalping-suzijay.webp'
+        && (request.method === 'GET' || request.method === 'HEAD')) {
+        params.path = 'HMzmCUK1.webp';
+    }
+
     // 解码文件ID
     let fileId = '';
     try {
@@ -60,7 +67,6 @@ export async function onRequest(context) {  // Contents of context object
     const securityConfig = await fetchSecurityConfig(env, { settings: context.fileSettings });
     context.securityConfig = securityConfig;
 
-    const url = new URL(request.url);
     context.url = url;
 
     context.imageTransform = parseImageTransform(url, securityConfig.access);

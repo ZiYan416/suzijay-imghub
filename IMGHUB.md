@@ -74,6 +74,8 @@ node test/smoke/pages.mjs data/ci-pages-build/index.js
 
 上传认证码和管理密码分开维护。忘记上传密码时，用管理账号打开[安全设置](https://img.suzijay.com/systemConfig#security)，在「认证管理 → 用户端认证」中设置并确认新密码。不要勾选清除密码。改密会注销对应类型的会话。数据库中已设置的认证值优先于环境变量。全量认证重置会同时清除两套认证设置和会话，缺少回退凭据时可能开放匿名访问。
 
+[大陆三网实测样图](https://img.suzijay.com/file/globalping-suzijay.webp) 是固定文件 `HMzmCUK1.webp` 的只读别名，仅在新域名生效。请保留这个文件名和别名。别名直接走原文件的权限、有效期和存储读取，无须跳转或指定来源页。状态页的东北亚和北美西部检查仍从博客引用原地址并核对完整文件。更换样图时请同步更新状态仓库中的检查配置。
+
 ## 上游升级
 
 [Upstream Sync](https://github.com/ZiYan416/suzijay-imghub/actions/workflows/sync-upstream.yml) 每天北京时间 05:17 检查 [CloudFlare-ImgBed](https://github.com/MarSeventh/CloudFlare-ImgBed/releases) 与 [Sanyue-ImgHub](https://github.com/MarSeventh/Sanyue-ImgHub/releases) 的[最新正式版](https://docs.github.com/en/rest/releases/releases#get-the-latest-release)。也可以在 Actions 中选择 `main` 手动运行。两边的版本与完整提交记录在 [upstream.json](.github/upstream.json)。

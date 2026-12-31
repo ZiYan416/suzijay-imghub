@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
 import { createContext } from './helpers/context.js';
 import { png } from './helpers/files.js';
 import { loadFunction } from './helpers/loadFunction.js';
@@ -112,6 +113,29 @@ describe('SuziJay image links across domains', () => {
             for (const host of origins) assert.equal((await get(host, id)).status, 404);
         });
     }
+
+    it('serves the Globalping alias from the real file only on the current domain', async () => {
+        const id = 'HMzmCUK1.webp';
+        const alias = 'globalping-suzijay.webp';
+        const primary = 'https://img.suzijay.com';
+        const bytes = await readFile(new URL('../frontend-dist/lunar/dawn.webp', import.meta.url));
+        objects.set(id, bytes);
+        await env.img_url.put(id, '', { metadata: {
+            Channel: 'HuggingFace', ChannelName: 'HuggingFace_env', HfFilePath: id, FileType: 'image/webp',
+        } });
+        const sample = await read.onRequest(createContext(primary + '/file/' + alias, {
+            env, params: { path: [alias] },
+        }));
+        assert.equal(sample.status, 200);
+        assert.equal(sample.headers.get('Content-Type'), 'image/webp');
+        assert.deepEqual(Buffer.from(await sample.arrayBuffer()), bytes);
+        assert.equal((await get(primary, alias, '?from=admin')).status, 401);
+        assert.equal((await get('https://img.lunalbl.com', alias)).status, 404);
+        assert.equal((await get(primary, 'folder/' + alias)).status, 404);
+        assert.equal((await get(primary, id)).status, 200);
+        await env.img_url.delete(id);
+        assert.equal((await get(primary, alias)).status, 404);
+    });
 
     it('keeps historical Typora links public while rejecting unauthenticated admin previews', async () => {
         const id = 'typora/2026/12/photo.png';
